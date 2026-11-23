@@ -39,6 +39,10 @@
 
       <section class="library" aria-labelledby="library-heading">
         <div class="library-heading"><div><p class="eyebrow">THE COLLECTION</p><h2 id="library-heading">Saved prompts</h2></div><span class="collection-mark" aria-hidden="true">{ }</span></div>
+        <div class="library-filters" role="group" aria-label="Filter prompts">
+          <button id="all-filter" type="button" class="filter-button" aria-pressed="true">All prompts</button>
+          <button id="favorites-filter" type="button" class="filter-button" aria-pressed="false">Favorites</button>
+        </div>
         <div id="prompt-list" class="prompt-list"></div>
         <div id="empty-state" class="empty-state">
           <div class="empty-icon" aria-hidden="true">&gt;_</div>
