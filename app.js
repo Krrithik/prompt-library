@@ -4,6 +4,8 @@ const STORAGE_KEY = "promptly.prompts.v1";
 const form = document.querySelector("#prompt-form");
 const titleInput = document.querySelector("#prompt-title");
 const contentInput = document.querySelector("#prompt-content");
+const modelInput = document.querySelector("#prompt-model");
+const isCodeInput = document.querySelector("#prompt-is-code");
 const list = document.querySelector("#prompt-list");
 const emptyState = document.querySelector("#empty-state");
 const message = document.querySelector("#message");
@@ -39,6 +41,11 @@ try {
   }
   prompts = saved.map((prompt) => ({
     ...prompt,
+    // Original creation dates and model names were not recorded in older saves.
+    metadata: prompt.metadata === undefined
+      ? trackModel("Not recorded", prompt.content)
+      : validateMetadata(prompt.metadata),
+    isCode: prompt.isCode === true,
     notes: prompt.notes || [],
     isFavorite: prompt.isFavorite === true,
     rating:
@@ -48,10 +55,10 @@ try {
         ? prompt.rating
         : null,
   }));
-} catch {
+} catch (error) {
   storageReadable = false;
   showMessage(
-    "Saved prompts could not be read. Check your browser storage settings and reload before saving.",
+    `Saved prompts could not be read. ${error.message} Check browser storage and reload before saving.`,
     true,
   );
 }
@@ -59,14 +66,21 @@ try {
 function savePrompts(next, afterSave = () => {}) {
   if (!storageReadable) return false;
   try {
+    const previous = new Map(prompts.map((prompt) => [prompt.id, prompt]));
+    next = next.map((prompt) => {
+      const existing = previous.get(prompt.id);
+      const metadata = existing && existing !== prompt
+        ? updateTimestamps(prompt.metadata) : validateMetadata(prompt.metadata);
+      return { ...prompt, metadata };
+    });
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     prompts = next;
     afterSave();
     render();
     return true;
-  } catch {
+  } catch (error) {
     showMessage(
-      "Changes could not be saved. Browser storage may be full or disabled. Please try again.",
+      `Changes could not be saved. ${error.message} Browser storage may be full or disabled. Please try again.`,
       true,
     );
     return false;
@@ -83,7 +97,7 @@ function render() {
   list.replaceChildren();
   const visiblePrompts = prompts.filter(
     (prompt) => !favoritesOnly || prompt.isFavorite,
-  );
+  ).sort((a, b) => b.metadata.createdAt.localeCompare(a.metadata.createdAt));
   emptyState.hidden = visiblePrompts.length > 0;
   emptyState.querySelector("h3").textContent = favoritesOnly
     ? "No favorites yet."
@@ -208,7 +222,7 @@ function render() {
       }
     });
     footer.append(remove);
-    card.append(header, heading, preview, rating, renderNotes(prompt), footer);
+    card.append(header, heading, preview, renderMetadata(prompt), rating, renderNotes(prompt), footer);
     list.append(card);
   }
   if (focusedId) {
@@ -225,6 +239,41 @@ function render() {
       replacement.setSelectionRange(selectionStart, selectionEnd);
     }
   }
+}
+
+function renderMetadata(prompt) {
+  const metadata = prompt.metadata;
+  const details = document.createElement("dl");
+  details.className = "prompt-metadata";
+  details.setAttribute("aria-label", `Metadata for ${prompt.title}`);
+  function addRow(label, value) {
+    const term = document.createElement("dt");
+    term.textContent = label;
+    const description = document.createElement("dd");
+    if (typeof value === "string") description.textContent = value;
+    else description.append(value);
+    details.append(term, description);
+  }
+  addRow("Model", metadata.model);
+  for (const [label, field] of [["Created", "createdAt"], ["Updated", "updatedAt"]]) {
+    const time = document.createElement("time");
+    time.dateTime = metadata[field];
+    time.title = metadata[field];
+    time.textContent = new Date(metadata[field]).toLocaleString(undefined, {
+      year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit",
+    });
+    addRow(label, time);
+  }
+  const estimate = metadata.tokenEstimate;
+  const tokens = document.createElement("span");
+  tokens.textContent = `${estimate.min.toLocaleString(undefined, { maximumFractionDigits: 3 })}–${estimate.max.toLocaleString(undefined, { maximumFractionDigits: 3 })} tokens`;
+  tokens.title = "Heuristic estimate; actual token counts vary by model.";
+  const confidence = document.createElement("span");
+  confidence.className = `token-confidence confidence-${estimate.confidence}`;
+  confidence.textContent = `${estimate.confidence} confidence`;
+  tokens.append(confidence);
+  addRow("Estimate", tokens);
+  return details;
 }
 
 function createId() {
@@ -406,18 +455,26 @@ form.addEventListener("submit", (event) => {
     (!title ? titleInput : contentInput).focus();
     return;
   }
-  const prompt = {
-    id: createId(),
-    title,
-    content,
-    isFavorite: false,
-    rating: null,
-    notes: [],
-  };
-  if (savePrompts([prompt, ...prompts])) {
-    form.reset();
-    showMessage("Prompt saved.");
-    titleInput.focus();
+  try {
+    const metadata = trackModel(modelInput.value, content);
+    metadata.tokenEstimate = estimateTokens(content, isCodeInput.checked);
+    const prompt = {
+      id: createId(),
+      title,
+      content,
+      isFavorite: false,
+      rating: null,
+      notes: [],
+      metadata,
+      isCode: isCodeInput.checked,
+    };
+    if (savePrompts([prompt, ...prompts])) {
+      form.reset();
+      showMessage("Prompt saved.");
+      titleInput.focus();
+    }
+  } catch (error) {
+    showMessage(error.message, true);
   }
 });
 

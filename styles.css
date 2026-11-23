@@ -396,6 +396,47 @@ svg {
   display: flex;
   justify-content: flex-end;
 }
+.code-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 0;
+}
+.code-option input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.sort-description {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.prompt-metadata {
+  margin: 0 0 18px;
+  padding: 14px 0;
+  border-block: 1px solid var(--border);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.prompt-metadata dt {
+  color: var(--muted);
+  margin-top: 8px;
+}
+.prompt-metadata dt:first-child { margin-top: 0; }
+.prompt-metadata dd { margin: 0; overflow-wrap: anywhere; }
+.token-confidence {
+  display: block;
+  width: fit-content;
+  margin-top: 5px;
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+}
+.confidence-high { color: #b8f681; background: #222b20; }
+.confidence-medium { color: #f6ce71; background: #30291b; }
+.confidence-low { color: #ffaaa7; background: #321f23; }
 .notes-section {
   border-top: 1px solid var(--border);
   padding-top: 16px;

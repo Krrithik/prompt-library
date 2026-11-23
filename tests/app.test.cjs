@@ -40,6 +40,7 @@ function loadApp(saved = '[]', failWrites = false) {
     getItem() { return stored; },
     setItem(key, value) { if (failWrites) throw new Error('Storage disabled'); stored = value; }
   } });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../metadata.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8'), context);
   return { elements, document, stored: () => stored,
     run: source => vm.runInContext(source, context),
@@ -187,6 +188,57 @@ test('failed note writes preserve saved notes and keep the editor text', () => {
 
 test('malformed stored notes cannot be overwritten accidentally', () => {
   const saved = JSON.stringify([{ id: 'one', title: 'First', content: 'Prompt', notes: 'invalid' }]);
+  const app = loadApp(saved);
+  assert.equal(app.run('savePrompts([])'), false);
+  assert.equal(app.stored(), saved);
+});
+
+test('new prompts attach model, code estimates, and persistent timestamps', () => {
+  const app = loadApp();
+  app.elements.get('#prompt-title').value = 'Review';
+  app.elements.get('#prompt-content').value = 'const answer = 42;';
+  app.elements.get('#prompt-model').value = 'Custom model';
+  app.elements.get('#prompt-is-code').checked = true;
+  app.elements.get('#prompt-form').listeners.submit({ preventDefault() {} });
+  const saved = JSON.parse(app.stored())[0];
+  assert.equal(saved.metadata.model, 'Custom model');
+  assert.ok(Math.abs(saved.metadata.tokenEstimate.min - 3.9) < 1e-12);
+  assert.ok(Math.abs(saved.metadata.tokenEstimate.max - 5.85) < 1e-12);
+  assert.equal(saved.metadata.createdAt, saved.metadata.updatedAt);
+  assert.equal(loadApp(app.stored()).run('prompts[0].metadata.model'), 'Custom model');
+  const card = app.elements.get('#prompt-list').children[0];
+  assert.equal(card.querySelectorAll('time').length, 2);
+  assert.equal(card.querySelector('.token-confidence confidence-high').textContent, 'high confidence');
+});
+
+test('blank models show a descriptive error without saving', () => {
+  const app = loadApp();
+  app.elements.get('#prompt-title').value = 'Review';
+  app.elements.get('#prompt-content').value = 'Content';
+  app.elements.get('#prompt-model').value = '  ';
+  app.elements.get('#prompt-form').listeners.submit({ preventDefault() {} });
+  assert.equal(app.stored(), '[]');
+  assert.match(app.elements.get('#message').textContent, /Model name must be a non-empty string/);
+});
+
+test('cards sort by creation date while edits update only updatedAt', () => {
+  const metadata = date => ({ model: 'Model', createdAt: date, updatedAt: date,
+    tokenEstimate: { min: 0.75, max: 1, confidence: 'high' } });
+  const app = loadApp(JSON.stringify([
+    { id: 'older', title: 'Older', content: 'Test', metadata: metadata('2020-01-01T00:00:00.000Z') },
+    { id: 'newer', title: 'Newer', content: 'Test', metadata: metadata('2021-01-01T00:00:00.000Z') },
+  ]));
+  assert.equal(app.elements.get('#prompt-list').children[0].dataset.promptId, 'newer');
+  app.run('ratePrompt("older", 3)');
+  const saved = JSON.parse(app.stored());
+  assert.equal(saved[0].metadata.createdAt, '2020-01-01T00:00:00.000Z');
+  assert.ok(saved[0].metadata.updatedAt > saved[0].metadata.createdAt);
+  assert.equal(saved[1].metadata.updatedAt, '2021-01-01T00:00:00.000Z');
+  assert.equal(app.elements.get('#prompt-list').children[0].dataset.promptId, 'newer');
+});
+
+test('invalid stored metadata stays protected from overwrite', () => {
+  const saved = JSON.stringify([{ id: 'bad', title: 'Bad', content: 'Test', metadata: {} }]);
   const app = loadApp(saved);
   assert.equal(app.run('savePrompts([])'), false);
   assert.equal(app.stored(), saved);

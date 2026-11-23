@@ -7,6 +7,7 @@
   <meta name="description" content="A simple, local prompt library." />
   <title>Prompt Library</title>
   <link rel="stylesheet" href="styles.css" />
+  <script src="metadata.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -29,8 +30,11 @@
         <form id="prompt-form">
           <label for="prompt-title">Prompt title</label>
           <input id="prompt-title" name="title" placeholder="e.g. Code review assistant" required autocomplete="off" />
+          <label for="prompt-model">Model name</label>
+          <input id="prompt-model" name="model" placeholder="e.g. Your model name" maxlength="100" required autocomplete="off" />
           <label for="prompt-content">Prompt content</label>
           <textarea id="prompt-content" name="content" placeholder="You are a senior developer…&#10;&#10;Write your instructions here." required></textarea>
+          <label class="code-option" for="prompt-is-code"><input id="prompt-is-code" name="isCode" type="checkbox" /> Content is code</label>
           <button class="save-button" type="submit"><span aria-hidden="true">+</span> Save prompt</button>
         </form>
         <p id="message" class="message" role="status" aria-live="polite"></p>
@@ -43,6 +47,7 @@
           <button id="all-filter" type="button" class="filter-button" aria-pressed="true">All prompts</button>
           <button id="favorites-filter" type="button" class="filter-button" aria-pressed="false">Favorites</button>
         </div>
+        <p class="sort-description">Newest created first</p>
         <div id="prompt-list" class="prompt-list"></div>
         <div id="empty-state" class="empty-state">
           <div class="empty-icon" aria-hidden="true">&gt;_</div>
