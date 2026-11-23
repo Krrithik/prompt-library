@@ -1,227 +1,54 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#7255d9" />
-    <meta
-      name="description"
-      content="A little home for your best prompts. Save, find, and reuse your ideas with Promptly."
-    />
-    <title>Promptly — Your prompt library</title>
-    <link rel="stylesheet" href="styles.css" />
-    <script src="app.js" defer></script>
-  </head>
-  <body>
-    <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <defs>
-        <symbol id="sparkles" viewBox="0 0 24 24">
-          <path
-            d="m12 3 2.7 6.3L21 12l-6.3 2.7L12 21l-2.7-6.3L3 12l6.3-2.7L12 3Z"
-          />
-          <path d="m20 2 .7 1.3L22 4l-1.3.7L20 6l-.7-1.3L18 4l1.3-.7L20 2Z" />
-        </symbol>
-        <symbol id="library" viewBox="0 0 24 24">
-          <rect x="4" y="3" width="16" height="18" rx="3" />
-          <path d="M8 3v18M12 8h4M12 12h4" />
-        </symbol>
-        <symbol id="plus" viewBox="0 0 24 24">
-          <path d="M12 5v14M5 12h14" />
-        </symbol>
-        <symbol id="search" viewBox="0 0 24 24">
-          <circle cx="10.5" cy="10.5" r="6.5" />
-          <path d="m16 16 4 4" />
-        </symbol>
-        <symbol id="trash" viewBox="0 0 24 24">
-          <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" />
-        </symbol>
-        <symbol id="copy" viewBox="0 0 24 24">
-          <rect x="8" y="8" width="12" height="13" rx="2" />
-          <path d="M16 8V3H3v13h5" />
-        </symbol>
-        <symbol id="check" viewBox="0 0 24 24">
-          <path d="m5 12 4 4L19 6" />
-        </symbol>
-        <symbol id="lock" viewBox="0 0 24 24">
-          <rect x="5" y="10" width="14" height="11" rx="2" />
-          <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
-        </symbol>
-        <symbol id="note" viewBox="0 0 24 24">
-          <path d="M14 3H5v18h14V8l-5-5ZM14 3v5h5M9 12h6M9 16h4" />
-        </symbol>
-      </defs>
-    </svg>
-    <aside class="sidebar">
-      <a class="brand" href="./" aria-label="Promptly home"
-        ><span class="brand-mark"
-          ><svg><use href="#sparkles" /></svg></span
-        >promptly<span class="brand-period">.</span></a
-      >
-      <div class="workspace-label">YOUR WORKSPACE</div>
-      <a class="nav-item" href="#library"
-        ><svg><use href="#library" /></svg> All prompts
-        <span id="nav-count">0</span></a
-      >
-      <div class="sidebar-bottom">
-        <div class="local-note">
-          <span class="local-icon"
-            ><svg><use href="#lock" /></svg
-          ></span>
-          <div>
-            <strong>Yours, and only yours.</strong>
-            <p>Prompts are saved locally<br />in this browser.</p>
-          </div>
-        </div>
-        <div class="sidebar-footer">
-          A little space for big ideas.<span>✦</span>
-        </div>
-      </div>
-    </aside>
-    <div class="app-shell">
-      <header class="topbar">
-        <div class="breadcrumb">
-          Workspace <span>/</span> <strong>Prompt library</strong>
-        </div>
-        <span class="storage-badge"><span></span> Local storage</span>
-      </header>
-      <main>
-        <section class="page-heading">
-          <div>
-            <div class="eyebrow">COLLECT. CREATE. REPEAT.</div>
-            <h1>Your ideas, ready to go<span>.</span></h1>
-            <p>A home for the prompts you’ll want to use again.</p>
-          </div>
-          <div class="heading-art" aria-hidden="true">
-            <svg><use href="#sparkles" /></svg><span>✦</span>
-          </div>
-        </section>
-        <div class="workspace">
-          <section class="editor-panel" aria-labelledby="editor-heading">
-            <div class="section-heading">
-              <span class="section-icon"
-                ><svg><use href="#plus" /></svg
-              ></span>
-              <h2 id="editor-heading">Create a prompt</h2>
-            </div>
-            <p class="section-description">Good ideas deserve to be saved.</p>
-            <form id="prompt-form">
-              <label for="prompt-title">Prompt title <span>*</span></label>
-              <input
-                id="prompt-title"
-                name="title"
-                placeholder="e.g. My go-to writing assistant"
-                maxlength="120"
-                required
-                autocomplete="off"
-              />
-              <div class="field-heading">
-                <label for="prompt-content">Your prompt <span>*</span></label
-                ><span id="character-count">0 characters</span>
-              </div>
-              <textarea
-                id="prompt-content"
-                name="content"
-                placeholder="You are an expert at…&#10;&#10;Write your prompt here. Add context, instructions, and anything that makes it work."
-                required
-              ></textarea>
-              <div class="editor-tip">
-                <svg><use href="#sparkles" /></svg
-                ><span>A little context goes a long way.</span>
-              </div>
-              <button class="save-button" type="submit">
-                <svg><use href="#plus" /></svg> Save prompt
-                <span class="key-hint">Ctrl ↵</span>
-              </button>
-              <p class="form-error" id="form-error" role="alert" hidden></p>
-            </form>
-            <div class="starter-section">
-              <p>NEED A STARTING POINT?</p>
-              <div class="starter-buttons">
-                <button type="button" data-starter="writing">
-                  ✎ <span>Writing</span></button
-                ><button type="button" data-starter="brainstorm">
-                  ☼ <span>Brainstorming</span></button
-                ><button type="button" data-starter="learning">
-                  ▤ <span>Learning</span>
-                </button>
-              </div>
-            </div>
-          </section>
-          <section
-            class="library-panel"
-            id="library"
-            aria-labelledby="library-heading"
-          >
-            <div class="library-heading">
-              <div>
-                <h2 id="library-heading">
-                  Your library <span id="library-count">0</span>
-                </h2>
-                <p>Less starting over. More creating.</p>
-              </div>
-              <span class="library-detail"
-                ><svg><use href="#library" /></svg
-              ></span>
-            </div>
-            <div class="library-toolbar">
-              <div class="search-field">
-                <svg><use href="#search" /></svg
-                ><input
-                  type="search"
-                  id="search"
-                  aria-label="Search prompts"
-                  placeholder="Find a prompt…"
-                />
-              </div>
-              <select id="sort" aria-label="Sort prompts">
-                <option value="newest">Newest first</option>
-                <option value="oldest">Oldest first</option>
-                <option value="title">Title A–Z</option>
-              </select>
-            </div>
-            <div id="prompt-list" class="prompt-list"></div>
-            <div id="empty-state" class="empty-state">
-              <div class="empty-illustration" aria-hidden="true">
-                <span class="empty-spark">✦</span>
-                <div class="paper paper-back"></div>
-                <div class="paper paper-front">
-                  <svg><use href="#note" /></svg><span></span><span></span
-                  ><span></span>
-                </div>
-                <span class="empty-dot"></span>
-              </div>
-              <h3>A good prompt is worth keeping.</h3>
-              <p>
-                Save your first prompt and start building<br />your own
-                collection of possibilities.
-              </p>
-              <button id="first-prompt" type="button">
-                <svg><use href="#plus" /></svg> Create your first prompt
-              </button>
-            </div>
-            <div id="no-results" class="no-results" hidden>
-              <svg><use href="#search" /></svg>
-              <h3>No prompts found</h3>
-              <p>Try a different title or keyword.</p>
-              <button type="button" id="clear-search">Clear search</button>
-            </div>
-            <footer class="library-footer">
-              <svg><use href="#lock" /></svg> Saved on this device. Always
-              within reach.
-            </footer>
-          </section>
-        </div>
-        <footer class="page-footer">
-          <span>Make room for your next great idea.</span
-          ><span
-            >Made for your flow <svg><use href="#sparkles" /></svg
-          ></span>
-        </footer>
-      </main>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#101216" />
+  <meta name="description" content="A simple, local prompt library." />
+  <title>Prompt Library</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">&gt;_</span> prompt<span class="brand-suffix">/library</span></div>
+    <span class="storage-label">localStorage</span>
+  </header>
+
+  <main>
+    <div class="page-heading">
+      <p class="eyebrow">YOUR PERSONAL PROMPT WORKSPACE</p>
+      <h1>Good prompts.<br /><span>Kept close.</span></h1>
+      <p class="intro">Save your best instructions. Build your own little library.</p>
     </div>
-    <div id="toast" class="toast" role="status" hidden>
-      <svg><use href="#check" /></svg><span id="toast-message"></span
-      ><button type="button" id="undo-delete" hidden>Undo</button>
+
+    <div class="workspace">
+      <section class="editor panel" aria-labelledby="editor-heading">
+        <div class="panel-heading"><span class="code-symbol" aria-hidden="true">+</span><h2 id="editor-heading">New prompt</h2></div>
+        <p class="section-description">Give your next good idea a place to live.</p>
+        <form id="prompt-form">
+          <label for="prompt-title">Prompt title</label>
+          <input id="prompt-title" name="title" placeholder="e.g. Code review assistant" required autocomplete="off" />
+          <label for="prompt-content">Prompt content</label>
+          <textarea id="prompt-content" name="content" placeholder="You are a senior developer…&#10;&#10;Write your instructions here." required></textarea>
+          <button class="save-button" type="submit"><span aria-hidden="true">+</span> Save prompt</button>
+        </form>
+        <p id="message" class="message" role="status" aria-live="polite"></p>
+        <div class="editor-footer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Saved locally in this browser.</div>
+      </section>
+
+      <section class="library" aria-labelledby="library-heading">
+        <div class="library-heading"><div><p class="eyebrow">THE COLLECTION</p><h2 id="library-heading">Saved prompts</h2></div><span class="collection-mark" aria-hidden="true">{ }</span></div>
+        <div id="prompt-list" class="prompt-list"></div>
+        <div id="empty-state" class="empty-state">
+          <div class="empty-icon" aria-hidden="true">&gt;_</div>
+          <h3>Your library starts here.</h3>
+          <p>Save a prompt and it will appear here,<br />ready for your next project.</p>
+          <span class="empty-comment" aria-hidden="true">// a little less starting from scratch</span>
+        </div>
+      </section>
     </div>
-  </body>
+    <footer class="page-footer"><span>Small collection. Endless possibilities.</span><span class="footer-code" aria-hidden="true">&lt;/&gt;</span></footer>
+  </main>
+</body>
 </html>
