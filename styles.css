@@ -396,6 +396,66 @@ svg {
   display: flex;
   justify-content: flex-end;
 }
+.notes-section {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  margin-bottom: 20px;
+}
+.notes-section h4 {
+  font-size: 16px;
+  margin: 0 0 14px;
+}
+.notes-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.notes-list li {
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.note-content {
+  margin: 0 0 6px;
+  font-size: 16px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.note-button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #434b58;
+  border-radius: 6px;
+  background: transparent;
+  color: #edf0f2;
+  font-size: 14px;
+}
+.note-button:hover {
+  background: #2a3039;
+}
+.note-button[data-control="delete-note"]:hover {
+  color: #ffaaa7;
+}
+.note-save {
+  color: var(--accent);
+  border-color: #657e50;
+}
+.note-form label {
+  line-height: 1.5;
+}
+.note-form textarea {
+  display: block;
+  min-height: 96px;
+  margin-top: 8px;
+  font-family: inherit;
+  font-size: 16px;
+}
 .delete-button {
   background: transparent;
   color: #a8b0bc;

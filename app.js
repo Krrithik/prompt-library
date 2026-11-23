@@ -12,6 +12,7 @@ const favoritesFilter = document.querySelector("#favorites-filter");
 let prompts = [];
 let storageReadable = true;
 let favoritesOnly = false;
+const noteDrafts = new Map();
 
 function showMessage(text, isError = false) {
   message.textContent = text;
@@ -27,13 +28,18 @@ try {
         prompt &&
         typeof prompt.id === "string" &&
         typeof prompt.title === "string" &&
-        typeof prompt.content === "string",
+        typeof prompt.content === "string" &&
+        (prompt.notes === undefined ||
+          (Array.isArray(prompt.notes) && prompt.notes.every(
+            (note) => note && typeof note.id === "string" && typeof note.content === "string",
+          ))),
     )
   ) {
     throw new Error("Invalid saved prompts");
   }
   prompts = saved.map((prompt) => ({
     ...prompt,
+    notes: prompt.notes || [],
     isFavorite: prompt.isFavorite === true,
     rating:
       Number.isInteger(prompt.rating) &&
@@ -50,11 +56,12 @@ try {
   );
 }
 
-function savePrompts(next) {
+function savePrompts(next, afterSave = () => {}) {
   if (!storageReadable) return false;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     prompts = next;
+    afterSave();
     render();
     return true;
   } catch {
@@ -70,6 +77,9 @@ function render() {
   const focused = document.activeElement;
   const focusedId = focused?.dataset.promptId;
   const focusedControl = focused?.dataset.control;
+  const focusedNoteId = focused?.dataset.noteId;
+  const selectionStart = focused?.selectionStart;
+  const selectionEnd = focused?.selectionEnd;
   list.replaceChildren();
   const visiblePrompts = prompts.filter(
     (prompt) => !favoritesOnly || prompt.isFavorite,
@@ -87,6 +97,7 @@ function render() {
   for (const prompt of visiblePrompts) {
     const card = document.createElement("article");
     card.className = "prompt-card";
+    card.dataset.promptId = prompt.id;
     const symbol = document.createElement("span");
     symbol.className = "card-symbol";
     symbol.textContent = ">_";
@@ -184,7 +195,7 @@ function render() {
     remove.setAttribute("aria-label", `Delete ${prompt.title}`);
     remove.addEventListener("click", () => {
       const index = visiblePrompts.indexOf(prompt);
-      if (savePrompts(prompts.filter((item) => item !== prompt))) {
+      if (savePrompts(prompts.filter((item) => item !== prompt), () => noteDrafts.delete(prompt.id))) {
         showMessage("Prompt deleted.");
         const remainingButtons = list.querySelectorAll(".delete-button");
         if (remainingButtons.length) {
@@ -197,7 +208,7 @@ function render() {
       }
     });
     footer.append(remove);
-    card.append(header, heading, preview, rating, footer);
+    card.append(header, heading, preview, rating, renderNotes(prompt), footer);
     list.append(card);
   }
   if (focusedId) {
@@ -206,10 +217,159 @@ function render() {
     ).find(
       (element) =>
         element.dataset.promptId === focusedId &&
-        element.dataset.control === focusedControl,
+        element.dataset.control === focusedControl &&
+        element.dataset.noteId === focusedNoteId,
     );
     (replacement || favoritesFilter).focus();
+    if (replacement?.tagName === "TEXTAREA" && selectionStart != null) {
+      replacement.setSelectionRange(selectionStart, selectionEnd);
+    }
   }
+}
+
+function createId() {
+  return globalThis.crypto?.randomUUID?.() ||
+    `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function getNoteDraft(promptId) {
+  if (!noteDrafts.has(promptId)) {
+    noteDrafts.set(promptId, { newContent: "", editingId: null, editContent: "" });
+  }
+  return noteDrafts.get(promptId);
+}
+
+function noteControl(tag, promptId, control, noteId) {
+  const element = document.createElement(tag);
+  element.dataset.promptId = promptId;
+  element.dataset.control = control;
+  if (noteId !== undefined) element.dataset.noteId = noteId;
+  return element;
+}
+
+function renderNotes(prompt) {
+  const draft = getNoteDraft(prompt.id);
+  const section = document.createElement("section");
+  section.className = "notes-section";
+  section.setAttribute("aria-label", `Notes for ${prompt.title}`);
+  const heading = document.createElement("h4");
+  heading.textContent = "Notes";
+  section.append(heading);
+  const notes = document.createElement("ul");
+  notes.className = "notes-list";
+  for (const note of prompt.notes) {
+    const item = document.createElement("li");
+    item.dataset.promptId = prompt.id;
+    item.dataset.noteId = note.id;
+    if (draft.editingId === note.id) {
+      item.append(noteForm(prompt, note));
+    } else {
+      const content = document.createElement("p");
+      content.className = "note-content";
+      content.textContent = note.content;
+      const actions = document.createElement("div");
+      actions.className = "note-actions";
+      for (const action of ["edit", "delete"]) {
+        const button = noteControl("button", prompt.id, `${action}-note`, note.id);
+        button.type = "button";
+        button.className = "note-button";
+        button.textContent = action === "edit" ? "Edit" : "Delete";
+        button.setAttribute("aria-label", `${button.textContent} note ${prompt.notes.indexOf(note) + 1} for ${prompt.title}`);
+        actions.append(button);
+      }
+      item.append(content, actions);
+    }
+    notes.append(item);
+  }
+  section.append(notes, noteForm(prompt));
+  return section;
+}
+
+function noteForm(prompt, note) {
+  const draft = getNoteDraft(prompt.id);
+  const editor = document.createElement("form");
+  editor.className = "note-form";
+  editor.dataset.promptId = prompt.id;
+  editor.dataset.control = note ? "save-note" : "add-note";
+  if (note) editor.dataset.noteId = note.id;
+  const label = document.createElement("label");
+  label.textContent = note ? "Edit note" : "New note";
+  const textarea = noteControl("textarea", prompt.id, note ? "edit-note-content" : "new-note-content", note?.id);
+  textarea.rows = 3;
+  textarea.value = note ? draft.editContent : draft.newContent;
+  textarea.placeholder = "Write a note…";
+  label.append(textarea);
+  const button = document.createElement("button");
+  button.type = "submit";
+  button.className = "note-button note-save";
+  button.textContent = note ? "Save" : "Add Note";
+  editor.append(label, button);
+  return editor;
+}
+
+// Delegated listeners also handle notes created after the initial render.
+list.addEventListener("input", (event) => {
+  const input = event.target;
+  if (!["new-note-content", "edit-note-content"].includes(input.dataset.control)) return;
+  const draft = getNoteDraft(input.dataset.promptId);
+  draft[input.dataset.control === "new-note-content" ? "newContent" : "editContent"] = input.value;
+});
+
+list.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button || !["edit-note", "delete-note"].includes(button.dataset.control)) return;
+  const prompt = prompts.find((item) => item.id === button.dataset.promptId);
+  const note = prompt?.notes.find((item) => item.id === button.dataset.noteId);
+  if (!note) return;
+  const draft = getNoteDraft(prompt.id);
+  if (button.dataset.control === "edit-note") {
+    draft.editingId = note.id;
+    draft.editContent = note.content;
+    render();
+    focusNoteControl(prompt.id, "edit-note-content", note.id);
+  } else if (savePrompts(prompts.map((item) => item.id === prompt.id
+    ? { ...item, notes: item.notes.filter((entry) => entry.id !== note.id) } : item))) {
+    showMessage("Note deleted.");
+    focusNoteControl(prompt.id, "new-note-content");
+  }
+});
+
+list.addEventListener("submit", (event) => {
+  const editor = event.target;
+  if (!["add-note", "save-note"].includes(editor.dataset.control)) return;
+  event.preventDefault();
+  const textarea = editor.querySelector("textarea");
+  const content = textarea.value.trim();
+  if (!content) {
+    showMessage("Enter a note before saving.", true);
+    textarea.focus();
+    return;
+  }
+  const promptId = editor.dataset.promptId;
+  const prompt = prompts.find((item) => item.id === promptId);
+  if (!prompt) return;
+  const editing = editor.dataset.control === "save-note";
+  const notes = editing
+    ? prompt.notes.map((note) => note.id === editor.dataset.noteId ? { ...note, content } : note)
+    : [...prompt.notes, { id: createId(), content }];
+  if (savePrompts(prompts.map((item) => item.id === promptId ? { ...item, notes } : item), () => {
+    const draft = getNoteDraft(promptId);
+    if (editing) {
+      draft.editingId = null;
+      draft.editContent = "";
+    } else {
+      draft.newContent = "";
+    }
+  })) {
+    showMessage(editing ? "Note saved." : "Note added.");
+    focusNoteControl(promptId, editing ? "edit-note" : "new-note-content", editing ? editor.dataset.noteId : undefined);
+  }
+});
+
+function focusNoteControl(promptId, control, noteId) {
+  Array.from(list.querySelectorAll("[data-control]")).find((element) =>
+    element.dataset.promptId === promptId && element.dataset.control === control &&
+    element.dataset.noteId === noteId)?.focus();
 }
 
 function ratePrompt(promptId, rating) {
@@ -247,13 +407,12 @@ form.addEventListener("submit", (event) => {
     return;
   }
   const prompt = {
-    id:
-      globalThis.crypto?.randomUUID?.() ||
-      `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    id: createId(),
     title,
     content,
     isFavorite: false,
     rating: null,
+    notes: [],
   };
   if (savePrompts([prompt, ...prompts])) {
     form.reset();

@@ -20,6 +20,7 @@ function loadApp(saved = '[]', failWrites = false) {
       addEventListener(name, listener) { this.listeners[name] = listener; },
       focus() { document.activeElement = this; this.listeners.focus?.(); },
       reset() {},
+      closest(selector) { return this.tag === selector ? this : null; },
       querySelector(selector) { return this.querySelectorAll(selector)[0]; },
       querySelectorAll(selector) {
         return this.children.flatMap(child => [child, ...child.querySelectorAll('*')])
@@ -114,4 +115,79 @@ test('corrupt storage stays protected and malformed preference values are normal
     rating: 9, isFavorite: 'true' }]));
   assert.equal(malformed.run('prompts[0].rating'), null);
   assert.equal(malformed.run('prompts[0].isFavorite'), false);
+});
+
+function noteEditor(app, promptId, control, noteId) {
+  return app.controls().find(element => element.dataset.promptId === promptId &&
+    element.dataset.control === control && element.dataset.noteId === noteId);
+}
+
+function submitNote(app, promptId, text, noteId) {
+  const editor = noteEditor(app, promptId, noteId ? 'save-note' : 'add-note', noteId);
+  editor.querySelector('textarea').value = text;
+  app.elements.get('#prompt-list').listeners.input({ target: editor.querySelector('textarea') });
+  app.elements.get('#prompt-list').listeners.submit({ target: editor, preventDefault() {} });
+}
+
+test('notes add, edit, delete, and reload independently without changing prompt fields', () => {
+  const app = loadApp(JSON.stringify([
+    { id: 'one', title: 'First', content: 'Original', isFavorite: true, rating: 4, custom: 'keep' },
+    { id: 'two', title: 'Second', content: 'Other' },
+  ]));
+  assert.equal(app.run('prompts[0].notes.length'), 0);
+  submitNote(app, 'one', '  <b>Plain text</b>\nSecond line  ');
+  submitNote(app, 'two', 'Separate note');
+  const noteId = JSON.parse(app.stored())[0].notes[0].id;
+  assert.equal(JSON.parse(app.stored())[0].notes[0].content, '<b>Plain text</b>\nSecond line');
+  const content = app.elements.get('#prompt-list').querySelectorAll('.note-content')[0];
+  assert.equal(content.textContent, '<b>Plain text</b>\nSecond line');
+  app.elements.get('#prompt-list').listeners.click({ target: noteEditor(app, 'one', 'edit-note', noteId) });
+  assert.equal(app.document.activeElement.value, '<b>Plain text</b>\nSecond line');
+  submitNote(app, 'one', 'Updated note', noteId);
+  const reloaded = loadApp(app.stored());
+  assert.equal(reloaded.run('prompts[0].notes[0].content'), 'Updated note');
+  assert.equal(reloaded.run('prompts[0].custom'), 'keep');
+  assert.equal(reloaded.run('prompts[0].rating'), 4);
+  assert.equal(reloaded.run('prompts[0].isFavorite'), true);
+  reloaded.elements.get('#prompt-list').listeners.click({ target: noteEditor(reloaded, 'one', 'delete-note', noteId) });
+  const saved = JSON.parse(reloaded.stored());
+  assert.equal(saved[0].notes.length, 0);
+  assert.equal(saved[1].notes[0].content, 'Separate note');
+});
+
+test('blank notes are rejected and drafts survive unrelated renders', () => {
+  const app = loadApp(legacy);
+  submitNote(app, 'old', ' \n ');
+  assert.equal(app.stored(), legacy);
+  assert.equal(app.elements.get('#message').classList.contains('error'), true);
+  const input = noteEditor(app, 'old', 'new-note-content');
+  input.value = 'Unfinished';
+  app.elements.get('#prompt-list').listeners.input({ target: input });
+  app.run('ratePrompt("old", 3)');
+  assert.equal(noteEditor(app, 'old', 'new-note-content').value, 'Unfinished');
+  assert.equal(JSON.parse(app.stored())[0].notes.length, 0);
+  app.elements.get('#favorites-filter').listeners.click();
+  app.elements.get('#all-filter').listeners.click();
+  assert.equal(noteEditor(app, 'old', 'new-note-content').value, 'Unfinished');
+});
+
+test('failed note writes preserve saved notes and keep the editor text', () => {
+  const saved = JSON.stringify([{ id: 'one', title: 'First', content: 'Prompt',
+    notes: [{ id: 'n1', content: 'Saved note' }] }]);
+  const app = loadApp(saved, true);
+  submitNote(app, 'one', 'New draft');
+  assert.equal(app.stored(), saved);
+  assert.equal(noteEditor(app, 'one', 'new-note-content').value, 'New draft');
+  app.elements.get('#prompt-list').listeners.click({ target: noteEditor(app, 'one', 'edit-note', 'n1') });
+  submitNote(app, 'one', 'Edited draft', 'n1');
+  assert.equal(app.run('prompts[0].notes[0].content'), 'Saved note');
+  assert.equal(noteEditor(app, 'one', 'edit-note-content', 'n1').value, 'Edited draft');
+  assert.equal(app.stored(), saved);
+});
+
+test('malformed stored notes cannot be overwritten accidentally', () => {
+  const saved = JSON.stringify([{ id: 'one', title: 'First', content: 'Prompt', notes: 'invalid' }]);
+  const app = loadApp(saved);
+  assert.equal(app.run('savePrompts([])'), false);
+  assert.equal(app.stored(), saved);
 });
