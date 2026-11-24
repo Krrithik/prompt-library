@@ -5,7 +5,7 @@ A simple developer-themed prompt library in HTML, CSS, and JavaScript.
 Open `index.html` in a modern browser. No installation or build step is required.
 
 - Enter a title, model name (up to 100 characters), and content, then select **Save prompt**. Select **Content is code** to apply the code token multiplier.
-- Saved prompts appear as cards with a 16-word preview.
+- Saved prompts appear as cards showing the full prompt content, preserving line breaks and wrapping long text.
 - Select **Delete** on a card to remove it from the library and localStorage.
 - Select the bookmark on a card to add or remove a favorite. Use **Favorites** to show only bookmarked prompts, and **All prompts** to return to the full collection.
 - Select one of the five stars to rate a prompt's effectiveness. Select a different star to update your rating. With the rating focused, use arrow keys to change it.

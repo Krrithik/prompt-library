@@ -150,9 +150,7 @@ function render() {
     heading.textContent = prompt.title;
     const preview = document.createElement("p");
     preview.className = "prompt-preview";
-    const words = prompt.content.trim().split(/\s+/);
-    preview.textContent =
-      words.slice(0, 16).join(" ") + (words.length > 16 ? "…" : "");
+    preview.textContent = prompt.content;
 
     const rating = document.createElement("fieldset");
     rating.className = "rating";

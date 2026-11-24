@@ -387,6 +387,7 @@ svg {
   margin: 0 0 23px;
   font: 14px/1.8 var(--mono);
   color: #a1aab8;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .card-footer {
