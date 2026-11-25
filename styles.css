@@ -243,6 +243,14 @@ button:focus-visible {
 .message.error {
   color: #ffaaa7;
 }
+.transfer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.transfer-actions button:disabled { opacity: .5; cursor: wait; }
+#import-conflicts { margin-top: 20px; }
+.import-conflict { border: 1px solid var(--border); border-radius: 7px; padding: 14px; margin-top: 12px; min-width: 0; }
+.import-conflict legend { padding: 0 6px; font-size: 16px; overflow-wrap: anywhere; }
+.import-conflict pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 200px; overflow-y: auto; font-size: 14px; }
+.import-conflict summary { cursor: pointer; padding: 8px 0; }
+#import-effect { margin-bottom: 20px; }
 .editor-footer {
   display: flex;
   align-items: center;

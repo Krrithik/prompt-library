@@ -7,6 +7,8 @@ const path = require('node:path');
 // A small DOM substitute for exercising app state and persistence without a browser.
 function loadApp(saved = '[]', failWrites = false) {
   const elements = new Map();
+  const downloads = [];
+  const revoked = [];
   const document = { activeElement: null };
   function element(tag = 'div') {
     const classes = new Set();
@@ -18,6 +20,8 @@ function loadApp(saved = '[]', failWrites = false) {
       replaceChildren(...children) { this.children = children; },
       setAttribute(name, value) { this.attributes[name] = value; },
       addEventListener(name, listener) { this.listeners[name] = listener; },
+      click() { if (this.tag === 'a') downloads.push(this); this.listeners.click?.(); },
+      remove() {},
       focus() { document.activeElement = this; this.listeners.focus?.(); },
       reset() {},
       showModal() { this.open = true; },
@@ -32,19 +36,26 @@ function loadApp(saved = '[]', failWrites = false) {
     };
   }
   document.createElement = element;
+  document.body = element('body');
   document.querySelector = selector => {
     if (!elements.has(selector)) elements.set(selector, element());
     return elements.get(selector);
   };
   document.querySelector('#empty-state').append(element('h3'), element('p'));
-  let stored = saved;
-  const context = vm.createContext({ document, localStorage: {
-    getItem() { return stored; },
-    setItem(key, value) { if (failWrites) throw new Error('Storage disabled'); stored = value; }
+  const storage = new Map([['promptly.prompts.v1', saved]]);
+  let downloadedBlob;
+  const context = vm.createContext({ document, Blob,
+    URL: { createObjectURL(blob) { downloadedBlob = blob; return 'blob:test'; }, revokeObjectURL(url) { revoked.push(url); } },
+    setTimeout(callback) { callback(); }, localStorage: {
+    getItem(key) { return storage.get(key) ?? null; },
+    setItem(key, value) { if (failWrites) throw new Error('Storage disabled'); storage.set(key, value); },
+    removeItem(key) { storage.delete(key); }
   } });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../metadata.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../transfer.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8'), context);
-  return { elements, document, stored: () => stored,
+  return { elements, document, downloads, revoked, downloadedBlob: () => downloadedBlob,
+    stored: () => storage.get('promptly.prompts.v1'),
     run: source => vm.runInContext(source, context),
     controls: () => elements.get('#prompt-list').querySelectorAll('[data-control]') };
 }
@@ -142,7 +153,7 @@ test('notes add, edit, delete, and reload independently without changing prompt 
   submitNote(app, 'two', 'Separate note');
   const noteId = JSON.parse(app.stored())[0].notes[0].id;
   assert.equal(JSON.parse(app.stored())[0].notes[0].content, '<b>Plain text</b>\nSecond line');
-  const content = app.elements.get('#prompt-list').querySelectorAll('.note-content')[0];
+  const content = app.elements.get('#prompt-list').children.find(card => card.dataset.promptId === 'one').querySelector('.note-content');
   assert.equal(content.textContent, '<b>Plain text</b>\nSecond line');
   app.elements.get('#prompt-list').listeners.click({ target: noteEditor(app, 'one', 'edit-note', noteId) });
   assert.equal(app.document.activeElement.value, '<b>Plain text</b>\nSecond line');
@@ -378,4 +389,89 @@ test('creation overlay stays open with its inputs and a visible error on failed 
   assert.equal(app.elements.get('#dialog-message').classList.contains('error'), true);
   assert.match(app.elements.get('#dialog-message').textContent, /could not be saved/);
   assert.equal(app.stored(), '[]');
+});
+
+test('import file validation opens review, requires conflict choices, merges, and restores backup', async () => {
+  const app = loadApp(legacy);
+  const file = app.elements.get('#import-file');
+  const data = app.run('JSON.stringify(createExport(localStorage.getItem(STORAGE_KEY)))');
+  const changed = JSON.parse(data);
+  changed.prompts[0].content = 'Imported instructions';
+  file.files = [{ name: 'library.json', size: 500, text: async () => JSON.stringify(changed) }];
+  await file.listeners.change();
+  const dialog = app.elements.get('#import-dialog');
+  assert.equal(dialog.open, true);
+  assert.equal(app.elements.get('#import-mode').value, 'merge');
+  app.elements.get('#confirm-import').listeners.click();
+  assert.equal(app.stored(), legacy);
+  assert.match(app.elements.get('#import-message').textContent, /Choose how/);
+  app.run('pendingImport.choices.set("old", "both")');
+  app.elements.get('#confirm-import').listeners.click();
+  assert.equal(dialog.open, false);
+  assert.equal(JSON.parse(app.stored()).length, 2);
+  assert.equal(JSON.parse(app.stored())[1].content, 'Imported instructions');
+  assert.equal(app.run('JSON.parse(localStorage.getItem(BACKUP_KEY)).raw'), legacy);
+  app.elements.get('#restore-backup').listeners.click();
+  assert.equal(app.elements.get('#import-mode').value, 'replace');
+  app.elements.get('#confirm-import').listeners.click();
+  assert.equal(JSON.parse(app.stored()).length, 1);
+  assert.equal(JSON.parse(app.stored())[0].content, 'Keep this content.');
+});
+
+test('replace can recover corrupt storage; cancelling an empty import preserves data', () => {
+  const app = loadApp('{corrupt');
+  app.run('reviewImport(createExport("[]"), "Empty export")');
+  assert.equal(app.elements.get('#import-mode').disabled, true);
+  app.elements.get('#cancel-import').listeners.click();
+  assert.equal(app.stored(), '{corrupt');
+  app.run('reviewImport(createExport("[]"), "Empty export")');
+  app.elements.get('#confirm-import').listeners.click();
+  assert.equal(app.stored(), '[]');
+  assert.equal(app.run('storageReadable'), true);
+  assert.equal(app.run('JSON.parse(localStorage.getItem(BACKUP_KEY)).raw'), '{corrupt');
+});
+
+test('import reports backup failures in its dialog and leaves existing state intact', () => {
+  const app = loadApp(legacy, true);
+  app.run('reviewImport(createExport("[]"), "Empty export")');
+  app.elements.get('#import-mode').value = 'replace';
+  app.elements.get('#confirm-import').listeners.click();
+  assert.equal(app.stored(), legacy);
+  assert.equal(app.run('prompts.length'), 1);
+  assert.equal(app.elements.get('#import-dialog').open, true);
+  assert.match(app.elements.get('#import-message').textContent, /Backup could not be saved/);
+});
+
+test('invalid, oversized, and unreadable uploaded files never change data', async () => {
+  const app = loadApp(legacy);
+  const file = app.elements.get('#import-file');
+  for (const entry of [
+    { name: 'bad.json', size: 1, text: async () => '{' },
+    { name: 'large.json', size: 21 * 1024 * 1024, text: async () => '[]' },
+    { name: 'unreadable.json', size: 1, text: async () => { throw new Error('Read failed'); } },
+  ]) {
+    file.files = [entry];
+    await file.listeners.change();
+    assert.equal(app.stored(), legacy);
+    assert.match(app.elements.get('#message').textContent, /Existing data is unchanged/);
+    assert.ok(!app.elements.get('#import-dialog').open);
+  }
+});
+
+test('export downloads a timestamped JSON blob from storage and releases its object URL', async () => {
+  const app = loadApp(legacy);
+  app.elements.get('#export-prompts').listeners.click();
+  assert.equal(app.downloads.length, 1);
+  assert.match(app.downloads[0].download, /^prompt-library-export-.*\.json$/);
+  assert.equal(app.downloads[0].href, 'blob:test');
+  assert.equal(app.downloadedBlob().type, 'application/json');
+  const data = JSON.parse(await app.downloadedBlob().text());
+  assert.equal(data.prompts[0].id, 'old');
+  assert.equal(data.statistics.totalPrompts, 1);
+  assert.deepEqual(app.revoked, ['blob:test']);
+  assert.equal(app.stored(), legacy);
+  const corrupt = loadApp('{bad');
+  corrupt.elements.get('#export-prompts').listeners.click();
+  assert.equal(corrupt.downloads.length, 0);
+  assert.match(corrupt.elements.get('#message').textContent, /Export failed/);
 });

@@ -20,6 +20,48 @@ The main view shows the prompt collection. Select **Add prompt** beside the page
 - Cards display the model, local human-readable creation/update times, and estimated tokens with green/high, yellow/medium, or red/low confidence labels. Hover over a timestamp for its exact UTC ISO value. Cards sort by creation time, newest first, including within Favorites.
 - Favorites, ratings, and note changes update `metadata.updatedAt` on successful saves. `createdAt` stays fixed. Older prompts get model **Not recorded** and timestamps when loaded; these migration values persist on the next successful save. Their original creation dates cannot be recovered.
 
+## Import, export, and recovery
+
+Use **Export JSON** to download every saved prompt, regardless of active filters, as `prompt-library-export-<UTC timestamp>.json`. It includes IDs, titles, content, notes, labels, favorites, ratings, code flags, model metadata, timestamps, token estimates, and any extra saved prompt fields. Unsaved form and note drafts are not exported. Legacy saves receive missing defaults in the export without changing localStorage.
+
+Use **Import JSON** to upload an export (up to 20 MiB) and review it before applying. Choose **Merge** to add new IDs or **Replace** to remove all existing prompts and use only the imported records, including an empty library. For each ID shared with the current library, compare the existing and imported records and choose **Keep existing**, **Use imported**, or **Keep both** (the imported copy receives a new ID). A bulk selector can apply one choice to every conflict. Duplicate IDs inside a file, including duplicate note IDs within a prompt, are rejected as ambiguous. Escape or **Cancel** closes review without changes.
+
+Import validates the version, timestamp, full prompt structure, metadata, and statistics. Unsupported versions and malformed records produce detailed errors. It preserves imported metadata and timestamps. It also checks whether storage changed since review began and requires a fresh review if it did. Unreadable existing storage permits replacement only, with the original bytes backed up first.
+
+Before committing, the app saves and verifies the exact previous storage value under `promptly.prompts.backup.v1`. If the backup fails (including quota errors), import stops. If writing, verification, or rendering fails, it attempts to restore the original storage and keeps the backup for recovery. **Restore backup** opens a replacement review; **Download backup** exports the previous library. If the original storage was corrupt, download preserves the raw bytes inside a recovery envelope for manual repair. Only the latest pre-import backup is retained. Restoring also backs up the current library, so it can be undone. Clearing browser storage removes both the library and this backup.
+
+### Export format (version 1)
+
+```json
+{
+  "version": 1,
+  "exportedAt": "2026-11-25T08:00:00.000Z",
+  "statistics": {
+    "totalPrompts": 1,
+    "averageRating": 4,
+    "mostUsedModel": "My model"
+  },
+  "prompts": [{
+    "id": "unique-prompt-id",
+    "title": "Code review",
+    "content": "Review this code.",
+    "isFavorite": true,
+    "rating": 4,
+    "isCode": false,
+    "labels": ["Development"],
+    "notes": [{ "id": "unique-note-id", "content": "Check edge cases." }],
+    "metadata": {
+      "model": "My model",
+      "createdAt": "2026-11-24T08:00:00.000Z",
+      "updatedAt": "2026-11-24T09:00:00.000Z",
+      "tokenEstimate": { "min": 2.25, "max": 4.25, "confidence": "high" }
+    }
+  }]
+}
+```
+
+All shown fields are required on import. `rating` is null or an integer from 1 to 5. `averageRating` excludes unrated prompts and is null when none are rated. `mostUsedModel` counts saved prompts per model (usage events are not tracked); ties resolve alphabetically by model name and an empty library uses null. Statistics must match the complete prompts array. Prompt IDs must be unique library-wide and note IDs unique within each prompt. Timestamps use canonical UTC ISO strings; update time cannot precede creation time. Unknown extra fields are preserved for compatibility; unsupported schema versions are rejected.
+
 ## Metadata API
 
 `metadata.js` exposes browser functions without dependencies. Load it before `app.js`.
@@ -49,8 +91,9 @@ Prompts are stored in the current browser. Browser storage must be enabled; clea
 - `styles.css` — responsive dark theme
 - `app.js` — saving, rendering, deletion, favorites, ratings, and notes
 - `metadata.js` — metadata validation, creation/update timestamps, and token estimates
+- `transfer.js` — export format, integrity validation, statistics, merge resolution, backup, and rollback
 
 ## Checks
 
-With Node.js installed, run `node --check app.js`, `node --check metadata.js`, and `node --test tests/app.test.cjs tests/metadata.test.cjs`.
+With Node.js installed, run `node --check app.js`, `node --check metadata.js`, `node --check transfer.js`, and `node --test tests/app.test.cjs tests/metadata.test.cjs tests/transfer.test.cjs`.
 The tests use an isolated DOM substitute and localStorage stub; they do not modify your browser's saved prompts.

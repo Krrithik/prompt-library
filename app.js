@@ -685,3 +685,197 @@ form.addEventListener("submit", (event) => {
 
 renderDraftLabels();
 render();
+
+const importDialog = document.querySelector("#import-dialog");
+const importFile = document.querySelector("#import-file");
+const importMode = document.querySelector("#import-mode");
+const importError = document.querySelector("#import-message");
+const confirmImport = document.querySelector("#confirm-import");
+let pendingImport = null;
+let transferBusy = false;
+let transferOpener = null;
+
+function downloadJSON(data, filename) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  try { link.click(); } finally {
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+}
+
+function transferFilename(kind) {
+  return `prompt-library-${kind}-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+}
+
+document.querySelector("#export-prompts").addEventListener("click", () => {
+  try {
+    const data = createExport(localStorage.getItem(STORAGE_KEY));
+    downloadJSON(data, transferFilename("export"));
+    showMessage(`Export download started: ${data.statistics.totalPrompts} prompts, including all saved metadata.`);
+  } catch (error) { showMessage(`Export failed. ${error.message}`, true); }
+});
+
+function readBackup() {
+  const raw = localStorage.getItem(BACKUP_KEY);
+  if (raw === null) throw new Error("No pre-import backup is available yet.");
+  const backup = JSON.parse(raw);
+  if (!backup || backup.version !== 1 || (backup.raw !== null && typeof backup.raw !== "string")) throw new Error("The saved backup is invalid.");
+  validateTimestamp(backup.backedUpAt, "backedUpAt");
+  return backup;
+}
+
+document.querySelector("#download-backup").addEventListener("click", () => {
+  try {
+    const backup = readBackup();
+    let data;
+    try { data = createExport(backup.raw); } catch {
+      // Even corrupt original bytes remain available for manual recovery.
+      data = backup;
+    }
+    downloadJSON(data, transferFilename("backup"));
+    showMessage("Backup download started.");
+  } catch (error) { showMessage(`Backup download failed. ${error.message}`, true); }
+});
+
+function reviewImport(data, source, restoring = false) {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  let existing = [];
+  let unreadable = false;
+  try { existing = createExport(raw).prompts; } catch { unreadable = true; }
+  pendingImport = { data, raw, existing, unreadable, choices: new Map(), restoring };
+  document.querySelector("#import-heading").textContent = restoring ? "Restore backup" : "Import prompts";
+  document.querySelector("#import-summary").textContent = `${source}: ${data.prompts.length} prompts. Exported ${data.exportedAt}. Average rating: ${data.statistics.averageRating ?? "unrated"}. Most used model: ${data.statistics.mostUsedModel ?? "none"}.`;
+  importMode.value = restoring || unreadable ? "replace" : "merge";
+  importMode.disabled = restoring || unreadable;
+  importError.textContent = "";
+  updateImportReview();
+  importDialog.showModal();
+  (importMode.disabled ? confirmImport : importMode).focus();
+}
+
+function updateImportReview() {
+  if (!pendingImport) return;
+  const { existing, data, choices, unreadable } = pendingImport;
+  const replacing = importMode.value === "replace";
+  confirmImport.textContent = replacing ? "Replace library" : "Merge prompts";
+  document.querySelector("#import-effect").textContent = replacing
+    ? `${unreadable ? "Current data is unreadable" : `All ${existing.length} existing prompts will be removed`}. The library will contain exactly ${data.prompts.length} imported prompts. Current storage will be backed up first.`
+    : "New IDs will be added. Choose what to do with each duplicate ID; a choice is required before importing.";
+  const container = document.querySelector("#import-conflicts");
+  container.replaceChildren();
+  if (replacing) return;
+  const byId = new Map(existing.map(prompt => [prompt.id, prompt]));
+  const conflicts = data.prompts.filter(prompt => byId.has(prompt.id));
+  if (!conflicts.length) return;
+  const bulkLabel = document.createElement("label");
+  bulkLabel.textContent = `Resolve all ${conflicts.length} duplicate IDs`;
+  const bulk = createConflictSelect();
+  bulk.setAttribute("aria-label", "Apply a resolution to all duplicate IDs");
+  bulk.addEventListener("change", () => {
+    if (!bulk.value) return;
+    for (const prompt of conflicts) choices.set(prompt.id, bulk.value);
+    updateImportReview();
+  });
+  container.append(bulkLabel, bulk);
+  for (const [index, prompt] of conflicts.entries()) {
+    const fieldset = document.createElement("fieldset");
+    fieldset.className = "import-conflict";
+    const legend = document.createElement("legend");
+    legend.textContent = `Duplicate ${index + 1}: ${prompt.id}`;
+    fieldset.append(legend);
+    for (const [label, record] of [["Existing", byId.get(prompt.id)], ["Imported", prompt]]) {
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = `${label}: ${record.title} (updated ${record.metadata.updatedAt})`;
+      const preview = document.createElement("pre");
+      preview.textContent = JSON.stringify(record, null, 2);
+      details.append(summary, preview);
+      fieldset.append(details);
+    }
+    const select = createConflictSelect();
+    select.value = choices.get(prompt.id) || "";
+    select.setAttribute("aria-label", `Resolution for duplicate ${prompt.id}`);
+    select.addEventListener("change", () => choices.set(prompt.id, select.value));
+    fieldset.append(select);
+    container.append(fieldset);
+  }
+}
+
+function createConflictSelect() {
+  const select = document.createElement("select");
+  for (const [value, text] of [["", "Choose a resolution…"], ["existing", "Keep existing prompt"], ["imported", "Use imported prompt"], ["both", "Keep both (assign imported copy a new ID)"]]) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = text;
+    select.append(option);
+  }
+  return select;
+}
+
+importMode.addEventListener("change", updateImportReview);
+document.querySelector("#import-prompts").addEventListener("click", () => {
+  if (transferBusy) return;
+  transferOpener = document.querySelector("#import-prompts");
+  importFile.value = "";
+  importFile.click();
+});
+importFile.addEventListener("change", async () => {
+  const file = importFile.files?.[0];
+  if (!file || transferBusy) return;
+  transferBusy = true;
+  try {
+    if (file.size > MAX_IMPORT_BYTES) throw new Error("File exceeds the 20 MiB import limit.");
+    showMessage("Reading and validating import…");
+    const data = parseImport(await file.text());
+    reviewImport(data, file.name);
+    showMessage("File validated. Review the import options before applying.");
+  } catch (error) { showMessage(`Import could not be opened. ${error.message} Existing data is unchanged.`, true); }
+  finally { transferBusy = false; importFile.value = ""; }
+});
+document.querySelector("#restore-backup").addEventListener("click", () => {
+  if (transferBusy) return;
+  try {
+    const backup = readBackup();
+    transferOpener = document.querySelector("#restore-backup");
+    reviewImport(createExport(backup.raw), `Backup from ${backup.backedUpAt}`, true);
+  } catch (error) { showMessage(`Backup could not be restored. ${error.message} Download the backup for manual recovery.`, true); }
+});
+document.querySelector("#cancel-import").addEventListener("click", () => importDialog.close());
+importDialog.addEventListener("close", () => {
+  pendingImport = null;
+  transferOpener?.focus();
+});
+confirmImport.addEventListener("click", () => {
+  if (!pendingImport || transferBusy) return;
+  transferBusy = true;
+  confirmImport.disabled = true;
+  const previousState = { prompts, storageReadable, activeLabel, favoritesOnly, drafts: new Map(noteDrafts) };
+  try {
+    const { data, raw, existing, choices, restoring } = pendingImport;
+    const next = importMode.value === "replace" ? data.prompts : mergePrompts(existing, data.prompts, choices, createId);
+    commitImport(localStorage, STORAGE_KEY, raw, next, () => {
+      prompts = next;
+      storageReadable = true;
+      noteDrafts.clear();
+      activeLabel = "";
+      favoritesOnly = false;
+      render();
+    });
+    importDialog.close();
+    showMessage(`${restoring ? "Backup restored" : "Import complete"}: ${next.length} prompts in your library. Previous saved data is available through Restore backup or Download backup.`);
+  } catch (error) {
+    prompts = previousState.prompts;
+    storageReadable = previousState.storageReadable;
+    activeLabel = previousState.activeLabel;
+    favoritesOnly = previousState.favoritesOnly;
+    noteDrafts.clear();
+    for (const [id, draft] of previousState.drafts) noteDrafts.set(id, draft);
+    try { render(); } catch { /* Keep the detailed transaction error visible. */ }
+    importError.textContent = error.message;
+    importError.classList.toggle("error", true);
+  } finally { transferBusy = false; confirmImport.disabled = false; }
+});

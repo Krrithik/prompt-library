@@ -8,6 +8,7 @@
   <title>Prompt Library</title>
   <link rel="stylesheet" href="styles.css" />
   <script src="metadata.js" defer></script>
+  <script src="transfer.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -27,6 +28,30 @@
     </div>
     <p id="message" class="message" role="status" aria-live="polite"></p>
     <datalist id="label-suggestions"></datalist>
+    <div class="transfer-actions" role="group" aria-label="Import, export, and recovery">
+      <button id="export-prompts" class="note-button" type="button">Export JSON</button>
+      <button id="import-prompts" class="note-button" type="button" aria-haspopup="dialog">Import JSON</button>
+      <button id="restore-backup" class="note-button" type="button" aria-haspopup="dialog">Restore backup</button>
+      <button id="download-backup" class="note-button" type="button">Download backup</button>
+      <input id="import-file" type="file" accept=".json,application/json" hidden aria-label="Choose prompt export JSON" />
+    </div>
+    <dialog id="import-dialog" class="editor panel prompt-dialog" aria-labelledby="import-heading" aria-describedby="import-summary">
+      <h2 id="import-heading">Import prompts</h2>
+      <p id="import-summary" class="section-description"></p>
+      <label for="import-mode">Import method</label>
+      <select id="import-mode">
+        <option value="merge">Merge with existing prompts</option>
+        <option value="replace">Replace the entire library</option>
+      </select>
+      <p id="import-effect" class="label-help"></p>
+      <section id="import-conflicts" aria-label="Resolve duplicate prompts"></section>
+      <p class="label-help">A backup of your current saved data is required before import. Saved metadata and timestamps are preserved. Unfinished note drafts will be cleared after import.</p>
+      <p id="import-message" class="message" role="alert"></p>
+      <div class="transfer-actions">
+        <button id="cancel-import" class="note-button" type="button">Cancel</button>
+        <button id="confirm-import" class="note-button note-save" type="button">Import prompts</button>
+      </div>
+    </dialog>
 
       <dialog id="prompt-dialog" class="editor panel prompt-dialog" aria-labelledby="editor-heading" aria-describedby="editor-description">
         <div class="dialog-heading">
