@@ -312,10 +312,6 @@ function render() {
     const card = document.createElement("article");
     card.className = "prompt-card";
     card.dataset.promptId = prompt.id;
-    const symbol = document.createElement("span");
-    symbol.className = "card-symbol";
-    symbol.textContent = ">_";
-    symbol.setAttribute("aria-hidden", "true");
     const header = document.createElement("div");
     header.className = "card-header";
     const favorite = document.createElement("button");
@@ -345,7 +341,6 @@ function render() {
         );
       }
     });
-    header.append(symbol, favorite);
     const heading = document.createElement("h3");
     heading.textContent = prompt.title;
     const preview = document.createElement("p");
@@ -396,14 +391,13 @@ function render() {
     paintStars(prompt.rating || 0);
     rating.append(legend, stars, ratingText);
 
-    const footer = document.createElement("div");
-    footer.className = "card-footer";
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "delete-button";
     remove.dataset.promptId = prompt.id;
     remove.dataset.control = "delete";
     remove.textContent = "Delete";
+    remove.title = `Delete ${prompt.title}`;
     remove.setAttribute("aria-label", `Delete ${prompt.title}`);
     remove.addEventListener("click", () => {
       const index = visiblePrompts.indexOf(prompt);
@@ -419,8 +413,14 @@ function render() {
         }
       }
     });
+    header.append(favorite);
+    const footer = document.createElement("div");
+    footer.className = "card-footer";
     footer.append(remove);
-    card.append(header, heading, renderLabels(prompt), preview, renderMetadata(prompt), rating, renderNotes(prompt), footer);
+    const details = document.createElement("div");
+    details.className = "card-details";
+    details.append(renderMetadata(prompt), rating);
+    card.append(header, heading, renderLabels(prompt), preview, details, renderNotes(prompt), footer);
     list.append(card);
   }
   if (focusedId) {
@@ -550,7 +550,10 @@ function noteForm(prompt, note) {
   button.type = "submit";
   button.className = "note-button note-save";
   button.textContent = note ? "Save" : "Add Note";
-  editor.append(label, button);
+  const actions = document.createElement("div");
+  actions.className = "note-actions";
+  actions.append(button);
+  editor.append(label, actions);
   return editor;
 }
 

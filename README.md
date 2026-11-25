@@ -11,13 +11,14 @@ The main view shows the prompt collection. Select **Add prompt** beside the page
 - Use **Labels** when creating a prompt: search the dropdown suggestions or type a new label, then press Enter or **Add label**. You can assign multiple labels and remove a selection with its × button before saving.
 - On an existing card, open **Edit labels** (or **Add labels**) to assign or remove labels. These changes save immediately. Click any displayed label to filter the library, or use **Filter by label** and select **All labels** to clear it. Label filtering combines with Favorites and keeps newest prompts first.
 - Labels are stored with prompts and reused across the library. Names are trimmed, limited to 50 characters, and matched without regard to capitalization. Existing prompts start with no labels. New labels become suggestions after a prompt is saved with them; labels no longer used by any prompt disappear from suggestions.
-- Select **Delete** on a card to remove it from the library and localStorage.
+- Select **Delete** at the bottom-right of a card to remove that prompt from the library and localStorage.
 - Select the bookmark on a card to add or remove a favorite. Use **Favorites** to show only bookmarked prompts, and **All prompts** to return to the full collection.
 - Select one of the five stars to rate a prompt's effectiveness. Select a different star to update your rating. With the rating focused, use arrow keys to change it.
 - Favorites and ratings are saved alongside prompts in localStorage and restored after reloading. Existing saved prompts start unfavorited and unrated.
 - Each card has a **Notes** section. Enter text and select **Add Note**, or use **Edit** and **Save** to update a note. **Delete** beside a note removes only that note.
 - Notes are saved with their prompt and restored after reloading. Existing prompts start with no notes. Blank notes are rejected; unfinished text stays available while filtering or changing favorites and ratings during the current session.
 - Cards display the model, local human-readable creation/update times, and estimated tokens with green/high, yellow/medium, or red/low confidence labels. Hover over a timestamp for its exact UTC ISO value. Cards sort by creation time, newest first, including within Favorites.
+- Card details use compact label/value rows with rating stars alongside them, leaving more space for prompt content. Ratings wrap below the details when a card is too narrow to fit both comfortably.
 - Favorites, ratings, and note changes update `metadata.updatedAt` on successful saves. `createdAt` stays fixed. Older prompts get model **Not recorded** and timestamps when loaded; these migration values persist on the next successful save. Their original creation dates cannot be recovered.
 
 ## Import, export, and recovery
