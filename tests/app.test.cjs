@@ -243,3 +243,95 @@ test('invalid stored metadata stays protected from overwrite', () => {
   assert.equal(app.run('savePrompts([])'), false);
   assert.equal(app.stored(), saved);
 });
+
+function addDraftLabel(app, text, key = 'Enter') {
+  const picker = app.elements.get('#new-prompt-labels');
+  const input = picker.querySelector('input');
+  input.value = text;
+  input.listeners.keydown({ key, preventDefault() {} });
+}
+
+test('label picker creates, deduplicates, removes, and persists new prompt labels', () => {
+  const app = loadApp(legacy);
+  assert.equal(app.run('prompts[0].labels.length'), 0);
+  addDraftLabel(app, '  Writing  ');
+  addDraftLabel(app, 'writing');
+  assert.equal(app.run('draftLabels.length'), 1);
+  assert.match(app.elements.get('#message').textContent, /already assigned/);
+  addDraftLabel(app, 'Code');
+  const remove = app.elements.get('#new-prompt-labels').querySelectorAll('.label-chip')[1];
+  remove.listeners.click();
+  assert.equal(app.run('draftLabels.join()'), 'Writing');
+  app.elements.get('#prompt-title').value = 'Labeled prompt';
+  app.elements.get('#prompt-content').value = 'Full content';
+  app.elements.get('#prompt-model').value = 'Model';
+  app.elements.get('#prompt-form').listeners.submit({ preventDefault() {} });
+  const saved = JSON.parse(app.stored());
+  assert.deepEqual(saved[0].labels, ['Writing']);
+  assert.equal(app.run('draftLabels.length'), 0);
+  const reloaded = loadApp(app.stored());
+  assert.equal(reloaded.run('knownLabels().join()'), 'Writing');
+  assert.equal(reloaded.elements.get('#label-suggestions').children[0].value, 'Writing');
+});
+
+test('label filters combine with favorites, card shortcuts, and creation ordering', () => {
+  const app = loadApp(JSON.stringify([
+    { id: 'one', title: 'One', content: 'First', labels: ['Writing'], isFavorite: true },
+    { id: 'two', title: 'Two', content: 'Second', labels: ['writing', 'Code'] },
+    { id: 'three', title: 'Three', content: 'Third' },
+  ]));
+  const filter = app.elements.get('#label-filter');
+  assert.equal(filter.children.length, 3); // All labels, Code, Writing.
+  filter.value = 'writing';
+  filter.listeners.change();
+  assert.equal(app.elements.get('#prompt-list').children.length, 2);
+  app.elements.get('#favorites-filter').listeners.click();
+  assert.equal(app.elements.get('#prompt-list').children.length, 1);
+  assert.equal(app.elements.get('#prompt-list').children[0].dataset.promptId, 'one');
+  filter.value = 'code';
+  filter.listeners.change();
+  assert.equal(app.elements.get('#prompt-list').children.length, 0);
+  assert.match(app.elements.get('#empty-state').querySelector('p').textContent, /No favorites/);
+  app.elements.get('#all-filter').listeners.click();
+  assert.equal(app.elements.get('#prompt-list').children[0].dataset.promptId, 'two');
+  filter.value = '';
+  filter.listeners.change();
+  assert.equal(app.elements.get('#prompt-list').children.length, 3);
+  app.elements.get('#prompt-list').querySelector('.label-chip').listeners.click();
+  assert.notEqual(app.run('activeLabel'), '');
+  assert.equal(app.document.activeElement, filter);
+});
+
+test('existing card labels can be edited and removed with persistence and timestamps', () => {
+  const app = loadApp(legacy);
+  const card = app.elements.get('#prompt-list').children[0];
+  const input = card.querySelector('input');
+  input.value = '<b>Writing</b>';
+  input.listeners.keydown({ key: 'Enter', preventDefault() {} });
+  assert.deepEqual(JSON.parse(app.stored())[0].labels, ['<b>Writing</b>']);
+  assert.equal(app.elements.get('#prompt-list').children[0].querySelector('details').open, true);
+  const reloaded = loadApp(app.stored());
+  const chips = reloaded.elements.get('#prompt-list').querySelectorAll('.label-chip');
+  assert.equal(chips[0].textContent, '<b>Writing</b>');
+  chips[1].listeners.click(); // Remove in the editor, rather than filter shortcut.
+  assert.deepEqual(JSON.parse(reloaded.stored())[0].labels, []);
+  assert.equal(reloaded.run('knownLabels().length'), 0);
+});
+
+test('failed label writes preserve drafts and saved data; invalid labels protect storage', () => {
+  const app = loadApp(legacy, true);
+  const input = app.elements.get('#prompt-list').children[0].querySelector('input');
+  input.value = 'Unsaved';
+  input.listeners.keydown({ key: 'Enter', preventDefault() {} });
+  assert.equal(app.stored(), legacy);
+  assert.equal(input.value, 'Unsaved');
+  assert.equal(app.run('prompts[0].labels.length'), 0);
+  for (const text of ['  ', 'x'.repeat(51)]) addDraftLabel(app, text);
+  assert.equal(app.run('draftLabels.length'), 0);
+  for (const labels of ['invalid', [null], ['']]) {
+    const saved = JSON.stringify([{ id: 'bad', title: 'Bad', content: 'Test', labels }]);
+    const invalid = loadApp(saved);
+    assert.equal(invalid.run('savePrompts([])'), false);
+    assert.equal(invalid.stored(), saved);
+  }
+});

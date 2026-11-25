@@ -11,10 +11,180 @@ const emptyState = document.querySelector("#empty-state");
 const message = document.querySelector("#message");
 const allFilter = document.querySelector("#all-filter");
 const favoritesFilter = document.querySelector("#favorites-filter");
+const labelFilter = document.querySelector("#label-filter");
+const labelSuggestions = document.querySelector("#label-suggestions");
+const newPromptLabels = document.querySelector("#new-prompt-labels");
 let prompts = [];
 let storageReadable = true;
 let favoritesOnly = false;
+let activeLabel = "";
+let draftLabels = [];
 const noteDrafts = new Map();
+
+function labelKey(label) {
+  return label.toLowerCase();
+}
+
+function normalizeLabels(labels) {
+  if (!Array.isArray(labels)) throw new TypeError("Prompt labels must be an array.");
+  const unique = new Map();
+  for (const label of labels) {
+    if (typeof label !== "string" || !label.trim() || label.trim().length > 50) {
+      throw new TypeError("Each label must contain between 1 and 50 characters.");
+    }
+    const trimmed = label.trim();
+    if (!unique.has(labelKey(trimmed))) unique.set(labelKey(trimmed), trimmed);
+  }
+  return [...unique.values()];
+}
+
+function knownLabels() {
+  const labels = new Map();
+  for (const prompt of prompts) {
+    for (const label of prompt.labels) {
+      if (!labels.has(labelKey(label))) labels.set(labelKey(label), label);
+    }
+  }
+  return [...labels.values()].sort((a, b) => a.localeCompare(b));
+}
+
+function refreshLabelOptions() {
+  const labels = knownLabels();
+  labelSuggestions.replaceChildren();
+  labelFilter.replaceChildren();
+  const all = document.createElement("option");
+  all.value = "";
+  all.textContent = "All labels";
+  labelFilter.append(all);
+  // Keep a removed label selected until the user clears it, with an honest empty state.
+  const filterLabels = labels.some((label) => labelKey(label) === activeLabel) || !activeLabel
+    ? labels : [...labels, activeLabel];
+  for (const label of filterLabels) {
+    const option = document.createElement("option");
+    option.value = labelKey(label);
+    option.textContent = label;
+    labelFilter.append(option);
+  }
+  labelFilter.value = activeLabel;
+  for (const label of labels) {
+    const option = document.createElement("option");
+    option.value = label;
+    labelSuggestions.append(option);
+  }
+}
+
+// Native datalist supplies searchable suggestions; Add label also accepts a new name.
+function createLabelPicker(labels, onChange, prefix, promptId) {
+  const picker = document.createElement("div");
+  picker.className = "label-picker";
+  const label = document.createElement("label");
+  label.setAttribute("for", `${prefix}-label-input`);
+  label.textContent = "Labels";
+  const chips = document.createElement("div");
+  chips.className = "label-chips";
+  for (const name of labels) {
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "label-chip";
+    remove.textContent = `${name} ×`;
+    remove.setAttribute("aria-label", `Remove label ${name}`);
+    remove.addEventListener("click", () => onChange(labels.filter((item) => labelKey(item) !== labelKey(name))));
+    chips.append(remove);
+  }
+  const row = document.createElement("div");
+  row.className = "label-input-row";
+  const input = document.createElement("input");
+  input.id = `${prefix}-label-input`;
+  input.type = "text";
+  input.maxLength = 50;
+  input.autocomplete = "off";
+  input.placeholder = "Search or create a label…";
+  input.setAttribute("list", "label-suggestions");
+  input.setAttribute("aria-describedby", `${prefix}-label-help`);
+  if (promptId !== undefined) {
+    input.dataset.promptId = promptId;
+    input.dataset.control = "label-input";
+  }
+  const add = document.createElement("button");
+  add.type = "button";
+  add.className = "note-button note-save";
+  add.textContent = "Add label";
+  function commit() {
+    try {
+      const [name] = normalizeLabels([input.value]);
+      const existing = knownLabels().find((item) => labelKey(item) === labelKey(name));
+      if (labels.some((item) => labelKey(item) === labelKey(name))) {
+        showMessage(`Label “${name}” is already assigned.`, true);
+        return;
+      }
+      onChange([...labels, existing || name]);
+    } catch (error) {
+      showMessage(error.message, true);
+      input.focus();
+    }
+  }
+  add.addEventListener("click", commit);
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      commit();
+    }
+  });
+  const help = document.createElement("p");
+  help.id = `${prefix}-label-help`;
+  help.className = "label-help";
+  help.textContent = "Choose a suggestion or type a new label, then press Enter or Add label. Up to 50 characters.";
+  row.append(input, add);
+  picker.append(label, chips, row, help);
+  return picker;
+}
+
+function renderDraftLabels() {
+  newPromptLabels.replaceChildren(createLabelPicker(draftLabels, (labels) => {
+    draftLabels = labels;
+    renderDraftLabels();
+    newPromptLabels.querySelector("input").focus();
+    showMessage("Prompt labels updated. Save the prompt to keep them.");
+  }, "new-prompt"));
+}
+
+function renderLabels(prompt) {
+  const section = document.createElement("section");
+  section.className = "card-labels";
+  section.setAttribute("aria-label", `Labels for ${prompt.title}`);
+  const chips = document.createElement("div");
+  chips.className = "label-chips";
+  for (const label of prompt.labels) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "label-chip";
+    chip.textContent = label;
+    chip.setAttribute("aria-label", `Filter by label ${label}`);
+    chip.addEventListener("click", () => {
+      activeLabel = labelKey(label);
+      render();
+      labelFilter.focus();
+    });
+    chips.append(chip);
+  }
+  const editor = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = prompt.labels.length ? "Edit labels" : "Add labels";
+  editor.append(summary, createLabelPicker(prompt.labels, (labels) => {
+    if (savePrompts(prompts.map((item) => item.id === prompt.id ? { ...item, labels } : item))) {
+      showMessage("Labels saved.");
+      const card = Array.from(list.children).find((item) => item.dataset.promptId === prompt.id);
+      if (card) {
+        card.querySelector("details").open = true;
+        focusNoteControl(prompt.id, "label-input");
+      } else {
+        labelFilter.focus();
+      }
+    }
+  }, `prompt-${prompt.id}`, prompt.id));
+  section.append(chips, editor);
+  return section;
+}
 
 function showMessage(text, isError = false) {
   message.textContent = text;
@@ -47,6 +217,7 @@ try {
       : validateMetadata(prompt.metadata),
     isCode: prompt.isCode === true,
     notes: prompt.notes || [],
+    labels: normalizeLabels(prompt.labels === undefined ? [] : prompt.labels),
     isFavorite: prompt.isFavorite === true,
     rating:
       Number.isInteger(prompt.rating) &&
@@ -71,7 +242,7 @@ function savePrompts(next, afterSave = () => {}) {
       const existing = previous.get(prompt.id);
       const metadata = existing && existing !== prompt
         ? updateTimestamps(prompt.metadata) : validateMetadata(prompt.metadata);
-      return { ...prompt, metadata };
+      return { ...prompt, metadata, labels: normalizeLabels(prompt.labels) };
     });
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     prompts = next;
@@ -95,8 +266,10 @@ function render() {
   const selectionStart = focused?.selectionStart;
   const selectionEnd = focused?.selectionEnd;
   list.replaceChildren();
+  refreshLabelOptions();
   const visiblePrompts = prompts.filter(
-    (prompt) => !favoritesOnly || prompt.isFavorite,
+    (prompt) => (!favoritesOnly || prompt.isFavorite) &&
+      (!activeLabel || prompt.labels.some((label) => labelKey(label) === activeLabel)),
   ).sort((a, b) => b.metadata.createdAt.localeCompare(a.metadata.createdAt));
   emptyState.hidden = visiblePrompts.length > 0;
   emptyState.querySelector("h3").textContent = favoritesOnly
@@ -105,6 +278,12 @@ function render() {
   emptyState.querySelector("p").textContent = favoritesOnly
     ? "Bookmark a prompt to keep it close. Find your prompts under All prompts."
     : "Save a prompt and it will appear here, ready for your next project.";
+  if (activeLabel) {
+    emptyState.querySelector("h3").textContent = "No matching prompts.";
+    emptyState.querySelector("p").textContent = favoritesOnly
+      ? "No favorites have this label. Choose All prompts or select All labels."
+      : "No prompts have this label. Select All labels to see your library.";
+  }
   allFilter.setAttribute("aria-pressed", String(!favoritesOnly));
   favoritesFilter.setAttribute("aria-pressed", String(favoritesOnly));
 
@@ -220,7 +399,7 @@ function render() {
       }
     });
     footer.append(remove);
-    card.append(header, heading, preview, renderMetadata(prompt), rating, renderNotes(prompt), footer);
+    card.append(header, heading, renderLabels(prompt), preview, renderMetadata(prompt), rating, renderNotes(prompt), footer);
     list.append(card);
   }
   if (focusedId) {
@@ -443,6 +622,10 @@ favoritesFilter.addEventListener("click", () => {
   favoritesOnly = true;
   render();
 });
+labelFilter.addEventListener("change", () => {
+  activeLabel = labelFilter.value;
+  render();
+});
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -463,11 +646,14 @@ form.addEventListener("submit", (event) => {
       isFavorite: false,
       rating: null,
       notes: [],
+      labels: [...draftLabels],
       metadata,
       isCode: isCodeInput.checked,
     };
     if (savePrompts([prompt, ...prompts])) {
       form.reset();
+      draftLabels = [];
+      renderDraftLabels();
       showMessage("Prompt saved.");
       titleInput.focus();
     }
@@ -476,4 +662,5 @@ form.addEventListener("submit", (event) => {
   }
 });
 
+renderDraftLabels();
 render();

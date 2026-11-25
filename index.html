@@ -32,6 +32,8 @@
           <input id="prompt-title" name="title" placeholder="e.g. Code review assistant" required autocomplete="off" />
           <label for="prompt-model">Model name</label>
           <input id="prompt-model" name="model" placeholder="e.g. Your model name" maxlength="100" required autocomplete="off" />
+          <div id="new-prompt-labels"></div>
+          <datalist id="label-suggestions"></datalist>
           <label for="prompt-content">Prompt content</label>
           <textarea id="prompt-content" name="content" placeholder="You are a senior developer…&#10;&#10;Write your instructions here." required></textarea>
           <label class="code-option" for="prompt-is-code"><input id="prompt-is-code" name="isCode" type="checkbox" /> Content is code</label>
@@ -46,6 +48,10 @@
         <div class="library-filters" role="group" aria-label="Filter prompts">
           <button id="all-filter" type="button" class="filter-button" aria-pressed="true">All prompts</button>
           <button id="favorites-filter" type="button" class="filter-button" aria-pressed="false">Favorites</button>
+        </div>
+        <div class="label-filter-row">
+          <label for="label-filter">Filter by label</label>
+          <select id="label-filter"><option value="">All labels</option></select>
         </div>
         <p class="sort-description">Newest created first</p>
         <div id="prompt-list" class="prompt-list"></div>
