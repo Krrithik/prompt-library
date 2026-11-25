@@ -9,6 +9,10 @@ const isCodeInput = document.querySelector("#prompt-is-code");
 const list = document.querySelector("#prompt-list");
 const emptyState = document.querySelector("#empty-state");
 const message = document.querySelector("#message");
+const dialogMessage = document.querySelector("#dialog-message");
+const promptDialog = document.querySelector("#prompt-dialog");
+const addPromptButton = document.querySelector("#add-prompt");
+const closePromptButton = document.querySelector("#close-prompt");
 const allFilter = document.querySelector("#all-filter");
 const favoritesFilter = document.querySelector("#favorites-filter");
 const labelFilter = document.querySelector("#label-filter");
@@ -187,9 +191,26 @@ function renderLabels(prompt) {
 }
 
 function showMessage(text, isError = false) {
-  message.textContent = text;
-  message.classList.toggle("error", isError);
+  for (const status of [message, dialogMessage]) {
+    status.textContent = text;
+    status.classList.toggle("error", isError);
+  }
 }
+
+addPromptButton.addEventListener("click", () => {
+  dialogMessage.textContent = "";
+  promptDialog.showModal();
+  titleInput.focus();
+});
+closePromptButton.addEventListener("click", () => promptDialog.close());
+// The native dialog handles Escape, traps focus, and makes the collection inert.
+promptDialog.addEventListener("close", () => addPromptButton.focus());
+promptDialog.addEventListener("click", (event) => {
+  if (event.target !== promptDialog) return;
+  const bounds = promptDialog.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right ||
+      event.clientY < bounds.top || event.clientY > bounds.bottom) promptDialog.close();
+});
 
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
@@ -394,7 +415,7 @@ function render() {
             Math.min(index, remainingButtons.length - 1)
           ].focus();
         } else {
-          titleInput.focus();
+          addPromptButton.focus();
         }
       }
     });
@@ -655,7 +676,7 @@ form.addEventListener("submit", (event) => {
       draftLabels = [];
       renderDraftLabels();
       showMessage("Prompt saved.");
-      titleInput.focus();
+      promptDialog.close();
     }
   } catch (error) {
     showMessage(error.message, true);

@@ -20,6 +20,8 @@ function loadApp(saved = '[]', failWrites = false) {
       addEventListener(name, listener) { this.listeners[name] = listener; },
       focus() { document.activeElement = this; this.listeners.focus?.(); },
       reset() {},
+      showModal() { this.open = true; },
+      close() { if (this.open) { this.open = false; this.listeners.close?.(); } },
       closest(selector) { return this.tag === selector ? this : null; },
       querySelector(selector) { return this.querySelectorAll(selector)[0]; },
       querySelectorAll(selector) {
@@ -334,4 +336,46 @@ test('failed label writes preserve drafts and saved data; invalid labels protect
     assert.equal(invalid.run('savePrompts([])'), false);
     assert.equal(invalid.stored(), saved);
   }
+});
+
+test('creation overlay opens, preserves a dismissed draft, and closes after saving', () => {
+  const app = loadApp();
+  const add = app.elements.get('#add-prompt');
+  const dialog = app.elements.get('#prompt-dialog');
+  const title = app.elements.get('#prompt-title');
+  assert.ok(!dialog.open);
+  add.listeners.click();
+  assert.equal(dialog.open, true);
+  assert.equal(app.document.activeElement, title);
+  title.value = 'Draft prompt';
+  addDraftLabel(app, 'Writing');
+  app.elements.get('#close-prompt').listeners.click();
+  assert.equal(dialog.open, false);
+  assert.equal(app.document.activeElement, add);
+  add.listeners.click();
+  assert.equal(title.value, 'Draft prompt');
+  assert.equal(app.run('draftLabels.join()'), 'Writing');
+  app.elements.get('#prompt-content').value = 'Complete prompt';
+  app.elements.get('#prompt-model').value = 'My model';
+  app.elements.get('#prompt-form').listeners.submit({ preventDefault() {} });
+  assert.equal(dialog.open, false);
+  assert.equal(app.document.activeElement, add);
+  assert.deepEqual(JSON.parse(app.stored())[0].labels, ['Writing']);
+  assert.equal(app.elements.get('#message').textContent, 'Prompt saved.');
+});
+
+test('creation overlay stays open with its inputs and a visible error on failed save', () => {
+  const app = loadApp('[]', true);
+  app.elements.get('#add-prompt').listeners.click();
+  app.elements.get('#prompt-title').value = 'Unsaved prompt';
+  app.elements.get('#prompt-content').value = 'Keep this content';
+  app.elements.get('#prompt-model').value = 'My model';
+  addDraftLabel(app, 'Draft');
+  app.elements.get('#prompt-form').listeners.submit({ preventDefault() {} });
+  assert.equal(app.elements.get('#prompt-dialog').open, true);
+  assert.equal(app.elements.get('#prompt-content').value, 'Keep this content');
+  assert.equal(app.run('draftLabels.join()'), 'Draft');
+  assert.equal(app.elements.get('#dialog-message').classList.contains('error'), true);
+  assert.match(app.elements.get('#dialog-message').textContent, /could not be saved/);
+  assert.equal(app.stored(), '[]');
 });

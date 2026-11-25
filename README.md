@@ -4,6 +4,8 @@ A simple developer-themed prompt library in HTML, CSS, and JavaScript.
 
 Open `index.html` in a modern browser. No installation or build step is required.
 
+The main view shows the prompt collection. Select **Add prompt** beside the page heading to open the complete creation form in an overlay. Close it with **×**, Escape, or a click outside the panel; unfinished form details stay available when reopened. A successful save clears and closes the form. Keyboard focus stays inside the overlay while it is open and returns to **Add prompt** when it closes.
+
 - Enter a title, model name (up to 100 characters), and content, then select **Save prompt**. Select **Content is code** to apply the code token multiplier.
 - Saved prompts appear as cards showing the full prompt content, preserving line breaks and wrapping long text.
 - Use **Labels** when creating a prompt: search the dropdown suggestions or type a new label, then press Enter or **Add label**. You can assign multiple labels and remove a selection with its × button before saving.

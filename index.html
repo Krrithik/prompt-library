@@ -18,31 +18,38 @@
 
   <main>
     <div class="page-heading">
+      <div>
       <p class="eyebrow">YOUR PERSONAL PROMPT WORKSPACE</p>
       <h1>Good prompts.<br /><span>Kept close.</span></h1>
       <p class="intro">Save your best instructions. Build your own little library.</p>
+      </div>
+      <button id="add-prompt" class="save-button add-prompt-button" type="button" aria-haspopup="dialog" aria-controls="prompt-dialog"><span aria-hidden="true">+</span> Add prompt</button>
     </div>
+    <p id="message" class="message" role="status" aria-live="polite"></p>
+    <datalist id="label-suggestions"></datalist>
 
-    <div class="workspace">
-      <section class="editor panel" aria-labelledby="editor-heading">
-        <div class="panel-heading"><span class="code-symbol" aria-hidden="true">+</span><h2 id="editor-heading">New prompt</h2></div>
-        <p class="section-description">Give your next good idea a place to live.</p>
+      <dialog id="prompt-dialog" class="editor panel prompt-dialog" aria-labelledby="editor-heading" aria-describedby="editor-description">
+        <div class="dialog-heading">
+          <div class="panel-heading"><span class="code-symbol" aria-hidden="true">+</span><h2 id="editor-heading">New prompt</h2></div>
+          <button id="close-prompt" class="dialog-close" type="button" aria-label="Close new prompt">×</button>
+        </div>
+        <p id="editor-description" class="section-description">Give your next good idea a place to live.</p>
         <form id="prompt-form">
           <label for="prompt-title">Prompt title</label>
           <input id="prompt-title" name="title" placeholder="e.g. Code review assistant" required autocomplete="off" />
           <label for="prompt-model">Model name</label>
           <input id="prompt-model" name="model" placeholder="e.g. Your model name" maxlength="100" required autocomplete="off" />
           <div id="new-prompt-labels"></div>
-          <datalist id="label-suggestions"></datalist>
           <label for="prompt-content">Prompt content</label>
           <textarea id="prompt-content" name="content" placeholder="You are a senior developer…&#10;&#10;Write your instructions here." required></textarea>
           <label class="code-option" for="prompt-is-code"><input id="prompt-is-code" name="isCode" type="checkbox" /> Content is code</label>
           <button class="save-button" type="submit"><span aria-hidden="true">+</span> Save prompt</button>
         </form>
-        <p id="message" class="message" role="status" aria-live="polite"></p>
+        <p id="dialog-message" class="message" role="status" aria-live="polite"></p>
         <div class="editor-footer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Saved locally in this browser.</div>
-      </section>
+      </dialog>
 
+    <div class="workspace">
       <section class="library" aria-labelledby="library-heading">
         <div class="library-heading"><div><p class="eyebrow">THE COLLECTION</p><h2 id="library-heading">Saved prompts</h2></div><span class="collection-mark" aria-hidden="true">{ }</span></div>
         <div class="library-filters" role="group" aria-label="Filter prompts">
