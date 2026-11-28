@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="guide.css" />
     <script src="guide.js" defer></script>
+    <script src="guide-lab.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#guide-content">Skip to guide content</a>
@@ -41,7 +42,7 @@
           next task. A reference to keep beside your library.
         </p>
         <p class="guide-meta">
-          <span>15 topics</span><span>Built for everyday use</span>
+          <span>15 prompting topics + 8 LLM foundations</span><span>Built for everyday use</span>
         </p>
         <p
           id="copy-status"
@@ -74,6 +75,18 @@
             <li><a href="#delimiters">Delimiters / XML</a></li>
             <li><a href="#personas">Personas</a></li>
             <li><a href="#starting-template">Starting template</a></li>
+          </ol>
+          <p class="toc-group">FURTHER READING</p>
+          <ol>
+            <li><a href="#llm-foundations">How LLMs work</a></li>
+            <li><a href="#prompt-engineering-basics">What a prompt changes</a></li>
+            <li><a href="#training-inference">Training and inference</a></li>
+            <li><a href="#tokens-explained">Tokens</a></li>
+            <li><a href="#generation-loop">Generating a response</a></li>
+            <li><a href="#embeddings-attention">Embeddings and attention</a></li>
+            <li><a href="#sampling-lab">Temperature and top-p</a></li>
+            <li><a href="#context-budget">Context windows</a></li>
+            <li><a href="#llm-reliability">Variation and hallucinations</a></li>
           </ol>
         </nav>
 
@@ -1021,6 +1034,215 @@ Missing information:
             </p>
           </section>
 
+          <section class="further-reading" id="llm-foundations" aria-labelledby="foundations-heading">
+            <header class="reading-intro">
+              <p class="eyebrow">FOLLOW YOUR CURIOSITY</p>
+              <h2 id="foundations-heading">Further reading: how LLMs work</h2>
+              <p>You have seen how to write useful instructions. Now explore what happens after you send them: how a model learns patterns, processes text, and generates a response.</p>
+              <p>These beginner notes connect the introductory topics in Sabrina Goldfarb’s <a href="https://sgoldfarb2.github.io/practical-prompt-engineering/">Practical Prompt Engineering</a> with Chapters 2 and 3 of Jay Wengrow’s <cite>A Common-Sense Guide to AI Engineering</cite>. The explanations, examples, and diagrams here are independently written.</p>
+              <p class="reading-route"><strong>Suggested path:</strong> Read in order for the full picture, or jump to the sampling playground and context budget when you need a quick refresher.</p>
+            </header>
+
+            <section class="guide-section foundation-section" id="prompt-engineering-basics" aria-labelledby="prompt-basics-heading">
+              <h3 id="prompt-basics-heading">What does a prompt actually change?</h3>
+              <p><strong>A prompt is part of the input a model uses to produce its answer.</strong> It can provide a goal, instructions, examples, relevant facts, and a response format. Prompt engineering means deliberately designing and evaluating those inputs to make the result more useful.</p>
+              <p>Compare “explain caching” with “explain browser caching to a junior frontend developer using one request-and-response example.” The second request supplies an audience, a scope, and a teaching approach. It gives the model a clearer target.</p>
+              <ul>
+                <li><strong>Prompting:</strong> Changes the information available for this response.</li>
+                <li><strong>Model training:</strong> Changes learned numerical parameters.</li>
+                <li><strong>Application logic:</strong> Controls what gets retrieved, checked, saved, or executed around the model.</li>
+              </ul>
+              <p>Adding examples to a conversation normally does not retrain the model. It demonstrates a pattern within the current context. Whether a service later uses conversations for training is a separate product policy.</p>
+              <p class="takeaway"><strong>In practice:</strong> Start with a clear outcome and relevant inputs. Check the answer against explicit criteria instead of relying on impressive wording.</p>
+            </section>
+
+            <section class="guide-section foundation-section" id="training-inference" aria-labelledby="training-heading">
+              <h3 id="training-heading">Training and inference are different jobs</h3>
+              <p>Traditional software often follows rules a developer writes explicitly. Machine learning also uses programmed algorithms, but those algorithms <strong>learn numerical parameters from examples</strong>. An LLM is a large neural network trained to model language patterns and relationships.</p>
+              <p>In next-token pretraining, the model predicts a continuation, compares its prediction with a training target, and adjusts its parameters to reduce error. Repeating this across many examples teaches patterns that can generalize to new inputs. The resulting model is not a lookup table containing every possible question.</p>
+              <figure class="concept-figure">
+                <figcaption>Two phases, two different kinds of change</figcaption>
+                <div class="phase-grid">
+                  <div class="phase-card">
+                    <h4>During training</h4>
+                    <ol class="process-list"><li>Training examples</li><li>Predict and measure error</li><li>Adjust learned parameters</li></ol>
+                    <p>The model’s parameters change.</p>
+                  </div>
+                  <div class="phase-card">
+                    <h4>During inference</h4>
+                    <ol class="process-list"><li>Your assembled input</li><li>Run the trained model</li><li>Generate a response</li></ol>
+                    <p>The input changes; parameters usually stay fixed.</p>
+                  </div>
+                </div>
+              </figure>
+              <h4>Why a model can act like an assistant</h4>
+              <p>After pretraining, post-training can shape instruction following, style, and other behaviors. Supervised fine-tuning uses selected example responses. Preference methods, such as direct preference optimization, use comparisons between responses; reinforcement learning can use reward signals. These methods change parameters, unlike ordinary prompting.</p>
+              <p>Fine-tuning is one kind of adaptation within the broader post-training process. It can improve a repeated task or response style, but it does not guarantee correctness or automatically provide up-to-date facts.</p>
+              <p class="takeaway"><strong>In practice:</strong> Try prompting and evaluation first. Consider retrieval for relevant facts and training when you have a measured behavior problem and suitable training data.</p>
+            </section>
+
+            <section class="guide-section foundation-section" id="tokens-explained" aria-labelledby="tokens-heading">
+              <h3 id="tokens-heading">Tokens: the units behind the text</h3>
+              <p>A tokenizer converts text into a sequence of token IDs. A token can represent a word, part of a word, punctuation, whitespace, or another text fragment. Some systems also have special tokens for message boundaries and other functions.</p>
+              <figure class="concept-figure">
+                <figcaption>A made-up tokenizer example, not a real model’s tokenization</figcaption>
+                <p class="token-original">Input text: <strong>Recheck the upload.</strong></p>
+                <div class="token-row" aria-label="Illustrative token pieces: Re, check, space the, space upload, period"><span>Re</span><span>check</span><span>␠the</span><span>␠upload</span><span>.</span></div>
+                <p class="diagram-note">Here, ␠ makes a leading space visible. Real boundaries and IDs depend on the tokenizer.</p>
+              </figure>
+              <p>Subword pieces let a model handle many uncommon words and names without needing a separate vocabulary entry for each entire word. Using pieces longer than single characters can also reduce sequence length. Actual tokenization varies across models, languages, spelling, and formatting.</p>
+              <ul>
+                <li><strong>Word count is not token count.</strong> Code, numbers, and different languages can tokenize differently.</li>
+                <li><strong>Tokens affect capacity and usage.</strong> Context limits and API usage are commonly expressed in tokens.</li>
+                <li><strong>Use the correct tokenizer.</strong> A rough text-length estimate is useful for orientation, not an exact bill or capacity check.</li>
+              </ul>
+              <p class="takeaway"><strong>In practice:</strong> When working near a limit, count the complete request using the target model’s tokenizer or supported token-counting tool.</p>
+              <p class="source-note">Explore the mechanism in the <a href="https://huggingface.co/learn/llm-course/chapter2/4">Hugging Face tokenizer lesson</a>.</p>
+            </section>
+
+            <section class="guide-section foundation-section" id="generation-loop" aria-labelledby="generation-heading">
+              <h3 id="generation-heading">How a response grows, one token at a time</h3>
+              <p>For a typical autoregressive text model, the current context produces scores for possible next tokens. Those scores become a probability distribution. A decoding rule chooses a token, which joins the context used for the next prediction.</p>
+              <figure class="concept-figure">
+                <figcaption>The next prediction includes what was just generated</figcaption>
+                <ol class="generation-steps">
+                  <li><span class="step-label">Initial context</span><div>The meeting starts <strong>at</strong></div></li>
+                  <li><span class="step-label">After one selection</span><div>The meeting starts at <strong>noon</strong></div></li>
+                  <li><span class="step-label">After another selection</span><div>The meeting starts at noon<strong>.</strong></div></li>
+                </ol>
+                <p class="diagram-note">A simplified continuation with illustrative token boundaries. The model recomputes what comes next as context grows.</p>
+              </figure>
+              <p>This is <strong>autoregressive decoding</strong>: later generated tokens depend on earlier ones. Generation can end with a stop token, a configured stopping rule, or an output limit. Reaching a limit can cut off an otherwise unfinished answer.</p>
+              <h4>Where the chat application fits</h4>
+              <p>A chat interface assembles messages, instructions, and possibly retrieved documents or tool results into model input. The model then generates an assistant continuation in the expected message format. The app may run tools and call the model again before showing a final answer.</p>
+              <p>The chatbot is the application around the model. Features such as browsing, saved memory, and file access come from the surrounding system and the capabilities it makes available.</p>
+              <p class="takeaway"><strong>In practice:</strong> Give the model the facts and tools the task needs. A confident answer alone does not establish that a search or calculation happened.</p>
+            </section>
+
+            <section class="guide-section foundation-section" id="embeddings-attention" aria-labelledby="embeddings-heading">
+              <h3 id="embeddings-heading">Embeddings, attention, and parameters</h3>
+              <p>An embedding is a vector: a list of numbers used to represent something. In a language model, a token ID is mapped to a learned vector before further processing. Learned relationships in these representations help the network handle patterns beyond exact text matches.</p>
+              <div class="concept-figure vector-example">
+                <p><strong>Illustrative representation</strong></p>
+                <p><code>token ID → [0.12, −0.38, 0.71, …]</code></p>
+                <p class="diagram-note">Invented values, with most dimensions omitted. A dimension is not usually a tidy, human-labeled property such as “friendliness.”</p>
+              </div>
+              <p><strong>An LLM is much more than an embedding table.</strong> Transformer layers use learned attention and feed-forward computations to transform representations. Attention lets a token’s representation incorporate relevant information from other allowed positions in the context. In a causal text model, those positions exclude future tokens.</p>
+              <p>For example, “port” in “the ship entered the port” differs from “the server listens on a port.” The input embedding can start the same, while later contextual representations differ because of the surrounding words.</p>
+              <ul>
+                <li><strong>Parameters:</strong> Learned numbers throughout the network, including embeddings and many other matrices.</li>
+                <li><strong>Activations:</strong> Intermediate values computed for a particular input.</li>
+                <li><strong>Attention:</strong> A learned computational mechanism, not a literal human attention span or a guarantee that a detail will be used correctly.</li>
+              </ul>
+              <p>Embedding models used for document search produce vectors for comparing text passages. That is related to, but distinct from, an LLM’s internal token embeddings. Retrieval supplies selected passages as context; it does not automatically retrain the generator.</p>
+              <p class="takeaway"><strong>In practice:</strong> Supply relevant context and test whether it is used. An embedding match is evidence of similarity, not proof that two statements mean exactly the same thing.</p>
+              <p class="source-note">For another explanation, see <a href="https://huggingface.co/learn/llm-course/chapter1/4">how Transformers work</a>.</p>
+            </section>
+
+            <section class="guide-section foundation-section" id="sampling-lab" aria-labelledby="sampling-heading">
+              <h3 id="sampling-heading">Temperature and top-p: choosing a continuation</h3>
+              <p>The model assigns next-token scores based on the current context. Sampling settings change how a token is selected from those scores. The resulting probabilities are model predictions, not simple counts of phrases in a training dataset.</p>
+              <h4>Temperature reshapes the distribution</h4>
+              <p>Lower positive temperature concentrates probability on higher-scoring candidates; higher temperature spreads it more evenly. A temperature of 1 leaves the starting distribution unchanged before other filters. Greedy decoding selects the highest-scoring token; some APIs expose this through a temperature of 0.</p>
+              <h4>Top-p limits the candidate set</h4>
+              <p>Top-p, or nucleus sampling, keeps the smallest set of highest-probability tokens whose cumulative probability reaches the threshold. It then renormalizes the retained probabilities. A threshold of 0.9 means 90% probability mass, not 90% of the vocabulary.</p>
+
+              <figure class="concept-figure sampling-lab">
+                <figcaption>Sampling playground · Four invented candidate tokens</figcaption>
+                <p class="diagram-note">Context: “Tomorrow’s weather looks …” This is a math demonstration, not a weather prediction or a live model call.</p>
+                <p class="lab-baseline">Starting probabilities: sunny 55% · windy 25% · rainy 15% · snowy 5%.</p>
+                <fieldset class="sampling-controls">
+                  <legend class="sr-only">Adjust the sampling demonstration</legend>
+                  <div class="lab-control">
+                    <label for="lab-temperature">Temperature <output id="temperature-value" for="lab-temperature">1.00</output></label>
+                    <input id="lab-temperature" type="range" min="0.2" max="2" step="0.05" value="1" disabled aria-describedby="temperature-help" />
+                    <p id="temperature-help">Lower concentrates; higher spreads probability.</p>
+                  </div>
+                  <div class="lab-control">
+                    <label for="lab-top-p">Top-p <output id="top-p-value" for="lab-top-p">0.90</output></label>
+                    <input id="lab-top-p" type="range" min="0.5" max="1" step="0.05" value="0.9" disabled aria-describedby="top-p-help" />
+                    <p id="top-p-help">Retain enough candidates to reach this mass.</p>
+                  </div>
+                </fieldset>
+                <div class="lab-table-wrap" tabindex="0" role="region" aria-label="Sampling probabilities">
+                  <table class="lab-table">
+                    <caption>Temperature is applied first, then top-p. Percentages are rounded.</caption>
+                    <thead><tr><th scope="col">Candidate</th><th scope="col">After temperature</th><th scope="col">After top-p</th></tr></thead>
+                    <tbody>
+                      <tr data-candidate="0"><th scope="row">sunny <span class="candidate-state">Retained</span></th><td><span class="probability-value" data-temperature-value>55.0%</span><span class="probability-track" aria-hidden="true"><span data-temperature-bar style="width:55%"></span></span></td><td><span class="probability-value" data-final-value>57.9%</span><span class="probability-track" aria-hidden="true"><span data-final-bar style="width:57.8947%"></span></span></td></tr>
+                      <tr data-candidate="1"><th scope="row">windy <span class="candidate-state">Retained</span></th><td><span class="probability-value" data-temperature-value>25.0%</span><span class="probability-track" aria-hidden="true"><span data-temperature-bar style="width:25%"></span></span></td><td><span class="probability-value" data-final-value>26.3%</span><span class="probability-track" aria-hidden="true"><span data-final-bar style="width:26.3158%"></span></span></td></tr>
+                      <tr data-candidate="2"><th scope="row">rainy <span class="candidate-state">Retained</span></th><td><span class="probability-value" data-temperature-value>15.0%</span><span class="probability-track" aria-hidden="true"><span data-temperature-bar style="width:15%"></span></span></td><td><span class="probability-value" data-final-value>15.8%</span><span class="probability-track" aria-hidden="true"><span data-final-bar style="width:15.7895%"></span></span></td></tr>
+                      <tr data-candidate="3"><th scope="row">snowy <span class="candidate-state">Filtered out</span></th><td><span class="probability-value" data-temperature-value>5.0%</span><span class="probability-track" aria-hidden="true"><span data-temperature-bar style="width:5%"></span></span></td><td><span class="probability-value" data-final-value>0.0%</span><span class="probability-track" aria-hidden="true"><span data-final-bar style="width:0%"></span></span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p id="sampling-summary" class="sampling-summary" role="status" aria-live="polite" aria-atomic="true">Top-p keeps 3 of 4 candidates covering 95.0% of the temperature-adjusted probability mass. Final probabilities are renormalized to sum to 100%.</p>
+                <p class="diagram-note" id="sampling-mode">Static example: temperature 1.00 and top-p 0.90. The controls become available when JavaScript runs.</p>
+              </figure>
+              <p>Supported ranges, defaults, filter order, and available controls depend on the model and provider. Change one setting at a time when evaluating. <a href="https://huggingface.co/docs/transformers/main_classes/text_generation">Hugging Face’s generation reference</a> documents these decoding controls.</p>
+              <p class="takeaway"><strong>In practice:</strong> Temperature changes variability, not truthfulness. A low-temperature answer can still be confidently wrong.</p>
+            </section>
+
+            <section class="guide-section foundation-section" id="context-budget" aria-labelledby="context-heading">
+              <h3 id="context-heading">Context windows: a working budget</h3>
+              <p>A context window limits how many tokens a model can process within a request or ongoing generation. Instructions, conversation messages, retrieved passages, tool results, and generated output may all contribute. Providers can also impose separate input or output limits.</p>
+              <figure class="concept-figure">
+                <figcaption>An illustrative 8,000-token budget</figcaption>
+                <div class="context-strip" role="img" aria-label="8,000 total tokens: 500 instructions, 1,500 conversation and request, 4,000 reference material, and 2,000 reserved for output."><span class="budget-instructions" style="flex:500"></span><span class="budget-conversation" style="flex:1500"></span><span class="budget-documents" style="flex:4000"></span><span class="budget-output" style="flex:2000"></span></div>
+                <dl class="budget-legend">
+                  <div><dt><span class="budget-key budget-instructions" aria-hidden="true"></span>Instructions</dt><dd>500 tokens</dd></div>
+                  <div><dt><span class="budget-key budget-conversation" aria-hidden="true"></span>Conversation + request</dt><dd>1,500 tokens</dd></div>
+                  <div><dt><span class="budget-key budget-documents" aria-hidden="true"></span>Reference material</dt><dd>4,000 tokens</dd></div>
+                  <div><dt><span class="budget-key budget-output" aria-hidden="true"></span>Reserved for output</dt><dd>2,000 tokens</dd></div>
+                </dl>
+                <p class="diagram-note">6,000 input + 2,000 output = 8,000 tokens. This is a teaching example, not a stated limit for any particular model. Actual accounting can include message overhead and other model-specific tokens.</p>
+              </figure>
+              <h4>Conversation history is managed by the application</h4>
+              <p>A system may resend earlier messages, summarize them, retrieve selected memories, or omit some material. Exceeding a limit may produce an error or trigger application-level context management. It is not a universal rule that every model silently discards the oldest message.</p>
+              <p>Stored memory is also distinct from active context. A saved preference or document helps a particular response only when the system makes the relevant information available to the model.</p>
+              <h4>Capacity is different from effective use</h4>
+              <p>A document can fit within the limit while important details are still overlooked. <a href="https://www.anthropic.com/research/effective-context-engineering-for-ai-agents">Anthropic’s context engineering guidance</a> discusses curating relevant information and managing long-running conversations.</p>
+              <ul>
+                <li>Remove irrelevant material and retrieve the passages the task needs.</li>
+                <li>Carry important requirements into a concise handoff when restarting.</li>
+                <li>Leave room for the answer and inspect whether generation hit an output limit.</li>
+              </ul>
+              <p class="takeaway"><strong>In practice:</strong> Treat context as a limited working resource. More pasted material is not automatically better evidence or better guidance.</p>
+            </section>
+
+            <section class="guide-section foundation-section" id="llm-reliability" aria-labelledby="reliability-heading">
+              <h3 id="reliability-heading">Why answers vary, and why they can be wrong</h3>
+              <p><strong>Variation</strong> means the same apparent request may yield different responses. Sampling is one cause; changes in input, model versions, or serving computations can also matter. Greedy decoding reduces sampling variation, but does not guarantee identical output across every deployment.</p>
+              <p><strong>Hallucination</strong> means generated content is unsupported or false but presented as if it were established. Examples include an invented API method, a nonexistent paper, or an answer that accepts a false assumption in the question.</p>
+              <p>These are different problems. Two differently worded answers can both be correct; an identical answer repeated every time can still be false. Hallucinations can occur even without random sampling.</p>
+              <h4>Where unreliable answers come from</h4>
+              <ul>
+                <li><strong>Missing or outdated information:</strong> Training does not guarantee coverage of recent events or your private project.</li>
+                <li><strong>Unsupported completion:</strong> A plausible continuation can be generated without evidence that its claims are true.</li>
+                <li><strong>Reasoning or execution errors:</strong> A model may solve unfamiliar tasks, yet still make mistakes in logic, arithmetic, or code.</li>
+                <li><strong>Misread context:</strong> The answer may ignore a condition or confuse which source supports a claim.</li>
+              </ul>
+              <p>The next-token objective is a useful mechanism to understand, not proof that models only repeat memorized text. Generalization and reasoning capabilities can emerge from training. Their reliability still needs to be measured for the task.</p>
+              <h4>Build a verification loop</h4>
+              <p>Supply trustworthy source material, ask for unknowns to remain unknown, and verify cited sources actually support the claims. Use calculation or execution tools for exact work and inspect their results. Retrieval and tools can reduce some errors, but also introduce failure points of their own.</p>
+              <figure class="snippet">
+                <figcaption>Example prompt · Evidence-based document answers</figcaption>
+                <pre tabindex="0" aria-label="Grounded document question prompt"><code class="language-text">Answer the question using only the supplied product documentation.
+
+For each factual claim, identify the supporting section.
+If the documents do not establish an answer, say what is missing.
+Do not invent settings, endpoints, or compatibility guarantees.
+If the question assumes an unsupported feature exists, flag that first.
+
+Question:
+[your question]
+
+Documentation:
+[relevant excerpts with section names]</code></pre>
+              </figure>
+              <p class="takeaway"><strong>In practice:</strong> Judge reliability using evidence, evaluation cases, and appropriate checks. Fluency, confidence, and repetition do not establish truth.</p>
+            </section>
+          </section>
         </div>
       </div>
       <footer class="page-footer guide-footer">

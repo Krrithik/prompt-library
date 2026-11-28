@@ -6,6 +6,8 @@ Open `index.html` in a modern browser. No installation or build step is required
 
 Use the header navigation to switch between **Library** and **Guide** (`guide.html`). The Guide is a static reference covering prompting techniques from zero-shot onward, with newly written examples, a topic index and a reusable template. Copy controls are available on HTTPS or localhost when the browser supports clipboard access; otherwise, examples can be selected and copied manually. The guide remains readable without JavaScript and does not access saved prompts.
 
+After the techniques and reusable template, **Further reading: how LLMs work** covers eight foundations: prompting, training versus inference, tokens, autoregressive generation and chat applications, embeddings and attention, temperature/top-p, context windows, and reliability. Original HTML/CSS diagrams explain the key mechanisms. A local sampling playground illustrates temperature scaling and nucleus filtering with invented probabilities; it makes no model calls. Its keyboard-accessible sliders are enabled by `guide-lab.js`, while a fully explained static example remains available without JavaScript. The header distinguishes 15 prompting topics from 8 LLM foundations.
+
 The main view shows the prompt collection. Select **Add prompt** beside the page heading to open the complete creation form in an overlay. Close it with **×**, Escape, or a click outside the panel; unfinished form details stay available when reopened. A successful save clears and closes the form. Keyboard focus stays inside the overlay while it is open and returns to **Add prompt** when it closes.
 
 - Enter a title, model name (up to 100 characters), and content, then select **Save prompt**. Select **Content is code** to apply the code token multiplier.
@@ -94,6 +96,7 @@ Prompts are stored in the current browser. Browser storage must be enabled; clea
 - `guide.html` — prompting reference with semantic sections and original examples
 - `guide.css` — responsive guide layout and snippet styling
 - `guide.js` — progressive clipboard controls and current-topic highlighting
+- `guide-lab.js` — local temperature and top-p probability demonstration
 - `styles.css` — responsive dark theme
 - `app.js` — saving, rendering, deletion, favorites, ratings, and notes
 - `metadata.js` — metadata validation, creation/update timestamps, and token estimates
