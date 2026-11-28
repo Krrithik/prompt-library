@@ -1,0 +1,1156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101216" />
+    <meta
+      name="description"
+      content="A practical prompting guide with original examples for zero-shot, few-shot, structured output, XML delimiters, personas, and more."
+    />
+    <title>Guide | Prompt Library</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="guide.css" />
+    <script src="guide.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#guide-content">Skip to guide content</a>
+    <header class="topbar">
+      <a
+        class="brand"
+        href="index.html"
+        aria-label="Prompt Library home"
+        style="color: inherit; text-decoration: none"
+        ><span class="brand-icon" aria-hidden="true">&gt;_</span> prompt<span
+          class="brand-suffix"
+          >/library</span
+        ></a
+      >
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="index.html">Library</a>
+        <a href="guide.html" aria-current="page">Guide</a>
+      </nav>
+    </header>
+
+    <main class="guide-main" id="top">
+      <header class="guide-hero">
+        <p class="eyebrow">THE PROMPTING FIELD GUIDE</p>
+        <h1>Better instructions.<br /><span>More useful answers.</span></h1>
+        <p class="intro">
+          Learn the technique, see it in practice, and adapt the prompt to your
+          next task. A reference to keep beside your library.
+        </p>
+        <p class="guide-meta">
+          <span>15 topics</span><span>Original example prompts</span
+          ><span>Built for everyday use</span>
+        </p>
+        <p
+          id="copy-status"
+          class="guide-status"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        ></p>
+      </header>
+
+      <div class="guide-layout">
+        <nav class="guide-toc" aria-labelledby="contents-heading">
+          <h2 id="contents-heading">ON THIS PAGE</h2>
+          <ol>
+            <li><a href="#zero-shot">Zero-shot prompting</a></li>
+            <li><a href="#model-selection">Model selection</a></li>
+            <li><a href="#one-shot">One-shot prompting</a></li>
+            <li><a href="#one-shot-agent">One-shot with an agent</a></li>
+            <li><a href="#few-shot">Few-shot prompting</a></li>
+            <li><a href="#generate-prompts">Generating a prompt</a></li>
+            <li><a href="#continuing-work">Continuing work</a></li>
+            <li><a href="#context-placement">Context placement</a></li>
+            <li><a href="#structured-output">Structured output</a></li>
+            <li>
+              <a href="#task-decomposition">Reasoning and task breakdown</a>
+            </li>
+            <li><a href="#import-export">Import and export planning</a></li>
+            <li><a href="#future-proofing">Future proofing</a></li>
+            <li><a href="#emotional-framing">Emotional framing</a></li>
+            <li><a href="#delimiters">Delimiters / XML</a></li>
+            <li><a href="#personas">Personas</a></li>
+            <li><a href="#quick-reference">Quick reference</a></li>
+            <li><a href="#starting-template">Starting template</a></li>
+            <li><a href="#sources">Sources and adaptation</a></li>
+          </ol>
+        </nav>
+
+        <div class="guide-content" id="guide-content" tabindex="-1">
+          <section
+            class="guide-section"
+            id="zero-shot"
+            aria-labelledby="zero-shot-heading"
+          >
+            <h2 id="zero-shot-heading">Zero-shot prompting</h2>
+            <p>
+              Give the model a task without demonstrating an example answer. You
+              can still provide detailed context, requirements, and limits:
+              <strong
+                >zero-shot describes the number of examples, not the amount of
+                detail.</strong
+              >
+            </p>
+            <p class="use-when">
+              <strong>Use when:</strong> The task is familiar and you can
+              describe a successful result directly.
+            </p>
+            <ul>
+              <li>Specify the task, intended reader, and output format.</li>
+              <li>Supply the facts the answer should depend on.</li>
+              <li>
+                If the result repeatedly misses your intended pattern, add an
+                example.
+              </li>
+            </ul>
+            <figure class="snippet">
+              <figcaption>Example prompt · Release summary</figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Release summary prompt"
+              ><code class="language-text">Turn these engineering updates into a release summary for customers.
+
+Requirements:
+- Group changes under Added, Improved, and Fixed.
+- Explain the user benefit in plain language.
+- Omit internal ticket numbers and implementation jargon.
+- Include only changes supported by the supplied updates.
+- Keep the complete summary under 180 words.
+
+Engineering updates:
+[paste updates here]</code></pre>
+            </figure>
+            <p class="takeaway">
+              <strong>Remember:</strong> A direct request works best when “done
+              well” has a concrete definition.
+            </p>
+          </section>
+
+          <section
+            class="guide-section"
+            id="model-selection"
+            aria-labelledby="model-selection-heading"
+          >
+            <h2 id="model-selection-heading">Model selection</h2>
+            <p>
+              Model quality depends on the job. Compare candidates using
+              representative inputs and a consistent scoring method, then weigh
+              quality against response time and cost.
+            </p>
+            <p class="use-when">
+              <strong>Use when:</strong> Choosing a model for a recurring
+              workflow or checking whether a different model would improve it.
+            </p>
+            <ul>
+              <li>
+                Include easy, ambiguous, and incomplete inputs in your
+                evaluation.
+              </li>
+              <li>
+                Keep the prompt, inputs, and settings consistent during the
+                initial comparison.
+              </li>
+              <li>
+                Record the model identifier, prompt version, settings, and
+                results.
+              </li>
+              <li>
+                Check the answers yourself; confidence and polished writing are
+                not measures of correctness.
+              </li>
+            </ul>
+            <figure class="snippet">
+              <figcaption>Evaluation prompt · Support triage</figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Support triage evaluation prompt"
+              ><code class="language-text">Triage the following customer message.
+
+Return these fields:
+Category: billing, access, defect, or unclear
+Urgency: routine, urgent, or unknown
+Evidence: a short quotation from the message
+Next question: the most useful clarification, or none
+
+Do not assume how many users are affected.
+Mark urgency as unknown if the message gives insufficient evidence.
+
+Message:
+[paste a test message here]</code></pre>
+            </figure>
+            <p>
+              Run the same test set through each candidate. Score label
+              accuracy, unsupported assumptions, and format compliance. Measure
+              response time and cost outside the prompt.
+            </p>
+            <p class="takeaway">
+              <strong>Remember:</strong> Select a model using observed results
+              on your work.
+            </p>
+          </section>
+
+          <section
+            class="guide-section"
+            id="one-shot"
+            aria-labelledby="one-shot-heading"
+          >
+            <h2 id="one-shot-heading">One-shot prompting</h2>
+            <p>
+              Provide one input-and-output example to demonstrate the pattern
+              you want. A representative example can communicate style, level of
+              detail, and structure more clearly than a long description.
+            </p>
+            <p class="use-when">
+              <strong>Use when:</strong> One example is enough to show a
+              repeatable transformation.
+            </p>
+            <ul>
+              <li>Choose a typical case rather than an unusual exception.</li>
+              <li>Include every output element you want repeated.</li>
+              <li>
+                Explain which parts of the example should carry over to the new
+                task.
+              </li>
+            </ul>
+            <figure class="snippet">
+              <figcaption>Example prompt · Helpful error messages</figcaption>
+              <pre
+                tabindex="0"
+                aria-label="One-shot error message prompt"
+              ><code class="language-text">Rewrite the error message using the demonstrated pattern:
+explain what happened, then offer a useful next action.
+
+Example input:
+ERR_UPLOAD_LIMIT
+
+Example output:
+This file is too large to upload. Choose a file smaller than the
+limit shown beside the upload button.
+
+New input:
+ERR_INVITE_EXPIRED
+
+Context:
+The user followed an expired invitation link. A workspace administrator
+can send a new invitation.
+
+Return only the rewritten message, in no more than two sentences.</code></pre>
+            </figure>
+            <p class="takeaway">
+              <strong>Remember:</strong> Use the example to demonstrate the
+              pattern and instructions to resolve ambiguity.
+            </p>
+          </section>
+
+          <section
+            class="guide-section"
+            id="one-shot-agent"
+            aria-labelledby="one-shot-agent-heading"
+          >
+            <h2 id="one-shot-agent-heading">
+              One-shot prompting with an agent
+            </h2>
+            <p>
+              An example can establish how an agent should plan a feature. Ask
+              for the plan explicitly if you want to review the approach before
+              implementation.
+            </p>
+            <p class="use-when">
+              <strong>Use when:</strong> You want consistent feature proposals
+              with clear boundaries and verification steps.
+            </p>
+            <figure class="snippet">
+              <figcaption>Planning prompt · Reading progress</figcaption>
+              <pre
+                tabindex="0"
+                aria-label="One-shot agent planning prompt"
+              ><code class="language-text">Plan a feature using this example's sections and level of detail.
+
+EXAMPLE
+Feature: Adjustable reading size
+User need: Readers can make article text comfortable to read.
+State: A preferred text size, with a sensible default.
+Interaction: A labeled control updates article text immediately.
+Checks: The preference survives reload and controls work by keyboard.
+
+YOUR TASK
+Feature: Reading progress indicator for long articles.
+
+Requirements:
+- Show progress through the current article.
+- Recalculate when the viewport changes.
+- Do not cover article text or navigation.
+
+Inspect the project before proposing file changes.
+Return User need, State, Interaction, and Checks.
+Provide the plan only.</code></pre>
+            </figure>
+            <figure class="snippet">
+              <figcaption>
+                Follow-up prompt · Implement the reviewed plan
+              </figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Implement reviewed plan prompt"
+              ><code class="language-text">Implement the reading progress plan above with these revisions:
+[list revisions, or write none]
+
+Follow the project's existing conventions.
+Verify a short article, a long article, and a resized viewport.
+Summarize the changes and any remaining limitations.</code></pre>
+            </figure>
+            <p class="takeaway">
+              <strong>Remember:</strong> Planning and implementing are separate
+              requests. Be clear about which one you want now.
+            </p>
+          </section>
+
+          <section
+            class="guide-section"
+            id="few-shot"
+            aria-labelledby="few-shot-heading"
+          >
+            <h2 id="few-shot-heading">Few-shot prompting</h2>
+            <p>
+              Provide multiple examples to demonstrate variations in the task.
+              This is useful when the output depends on distinctions that a
+              single example cannot capture.
+            </p>
+            <p class="use-when">
+              <strong>Use when:</strong> Classifying inputs, following domain
+              conventions, or handling several meaningful cases consistently.
+            </p>
+            <ul>
+              <li>Choose diverse examples with correct, consistent outputs.</li>
+              <li>
+                Include an ambiguous case when uncertainty is a valid answer.
+              </li>
+              <li>
+                Test different example sets; extra examples also use context and
+                tokens.
+              </li>
+            </ul>
+            <figure class="snippet">
+              <figcaption>Example prompt · Issue classification</figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Few-shot issue classification prompt"
+              ><code class="language-text">Classify a product issue as defect, enhancement, documentation,
+or needs-clarification. Follow these examples.
+
+Input: The weekly chart shows Monday's entries under Tuesday.
+Output: defect
+
+Input: Let me compare two reporting periods side by side.
+Output: enhancement
+
+Input: The setup instructions refer to a menu that was renamed.
+Output: documentation
+
+Input: The dashboard feels wrong.
+Output: needs-clarification
+
+Now classify:
+The dashboard guide tells users to select a button that no longer exists.
+
+Return only the category.</code></pre>
+            </figure>
+            <p class="takeaway">
+              <strong>Remember:</strong> The range and quality of examples
+              matter more than repetition.
+            </p>
+          </section>
+
+          <section
+            class="guide-section"
+            id="generate-prompts"
+            aria-labelledby="generate-prompts-heading"
+          >
+            <h2 id="generate-prompts-heading">
+              Generate a prompt from examples
+            </h2>
+            <p>
+              Use examples of effective prompts to generate another prompt with
+              the same structure. This can turn an informal idea into
+              instructions you can review and reuse.
+            </p>
+            <p class="use-when">
+              <strong>Use when:</strong> You have a useful prompt format and
+              want to apply it to a different task.
+            </p>
+            <figure class="snippet">
+              <figcaption>
+                Example prompt · Create a documentation prompt
+              </figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Generate a prompt from examples"
+              ><code class="language-text">Create a reusable prompt following these examples.
+
+EXAMPLE 1
+Goal: Explain a configuration option.
+Input: The option definition and supported values.
+Requirements: Describe its purpose, default, and one usage example.
+Output: A short reference entry with a code snippet.
+
+EXAMPLE 2
+Goal: Explain a command-line operation.
+Input: The command's help text.
+Requirements: Explain required arguments and common failure cases.
+Output: A quick-start entry with one working command.
+
+YOUR TASK
+Write a prompt for documenting a webhook event.
+Use Goal, Input, Requirements, and Output.
+Include placeholders for the event definition and sample payload.
+Require the answer to distinguish supplied facts from missing details.
+
+Return the reusable prompt only. Do not execute it.</code></pre>
+            </figure>
+            <p class="takeaway">
+              <strong>Remember:</strong> Review generated instructions before
+              running them. They can introduce assumptions too.
+            </p>
+          </section>
+
+          <section
+            class="guide-section"
+            id="continuing-work"
+            aria-labelledby="continuing-work-heading"
+          >
+            <h2 id="continuing-work-heading">
+              Continue work with clear context
+            </h2>
+            <p>
+              If a response stops or a task spans conversations, provide an
+              explicit continuation point. For a coding agent, the current files
+              are stronger evidence of completion than a previous promise to
+              make changes.
+            </p>
+            <p class="use-when">
+              <strong>Use when:</strong> Resuming interrupted output or handing
+              work to a new conversation.
+            </p>
+            <ul>
+              <li>
+                Carry forward the objective, decisions, and remaining
+                requirements.
+              </li>
+              <li>Distinguish completed work from proposed work.</li>
+              <li>
+                Include relevant files or artifacts instead of relying on absent
+                chat history.
+              </li>
+            </ul>
+            <figure class="snippet">
+              <figcaption>
+                Continuation prompt · Documentation migration
+              </figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Documentation continuation prompt"
+              ><code class="language-text">Resume the documentation migration.
+
+Objective:
+Move the setup instructions into the new documentation layout.
+
+Decisions:
+- Keep existing public links working.
+- Use the repository's current documentation components.
+
+Reported progress:
+The installation page was moved; the troubleshooting page is unfinished.
+
+Inspect the files to confirm that progress before editing.
+Complete the remaining migration, check internal links, and summarize
+what is finished and what still needs attention.</code></pre>
+            </figure>
+            <p class="takeaway">
+              <strong>Remember:</strong> A useful handoff is a compact
+              description of the current state and next task.
+            </p>
+          </section>
+
+          <section
+            class="guide-section"
+            id="context-placement"
+            aria-labelledby="context-placement-heading"
+          >
+            <h2 id="context-placement-heading">Context placement</h2>
+            <p>
+              A large context window does not ensure that every detail will be
+              used equally well. Research discussed in the course found that
+              relevant information could be harder to retrieve from the middle
+              of long inputs.
+            </p>
+            <p class="use-when">
+              <strong>Use when:</strong> Providing long documents, substantial
+              code, or a conversation with many decisions.
+            </p>
+            <ul>
+              <li>Make the goal and critical constraints prominent.</li>
+              <li>Include supporting material that is relevant to the task.</li>
+              <li>Finish with a precise request and success criteria.</li>
+              <li>
+                Test placement with your model and task; no arrangement
+                guarantees success.
+              </li>
+            </ul>
+            <figure class="snippet">
+              <figcaption>Example prompt · Help-center rewrite</figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Context placement prompt"
+              ><code class="language-text">Goal: Rewrite this help article for a first-time workspace owner.
+
+Critical constraints:
+- Preserve every documented prerequisite.
+- Keep command names and configuration keys exact.
+- Do not invent behavior missing from the source.
+
+Reader context:
+The reader knows basic web terminology but has not used this product.
+
+Source article:
+[paste article]
+
+Deliver a revised article with clear headings and a setup checklist.
+Before finishing, check that prerequisites, commands, and configuration
+keys remain accurate. List unresolved source ambiguities separately.</code></pre>
+            </figure>
+            <p class="takeaway">
+              <strong>Remember:</strong> Make important information easy to find
+              and the task easy to identify.
+            </p>
+          </section>
+
+          <section
+            class="guide-section"
+            id="structured-output"
+            aria-labelledby="structured-output-heading"
+          >
+            <h2 id="structured-output-heading">Structured output</h2>
+            <p>
+              Define the shape of the response: fixed sections, a table, JSON,
+              or another format. Specify field names, types, allowed values, and
+              what to do when information is missing.
+            </p>
+            <p class="use-when">
+              <strong>Use when:</strong> Answers need to be compared, displayed
+              consistently, stored, or processed by software.
+            </p>
+            <figure class="snippet">
+              <figcaption>Example prompt · Extract an issue report</figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Structured JSON extraction prompt"
+              ><code class="language-text">Extract an issue report from the message below.
+
+Return only a JSON object with exactly these fields:
+- component: string or null
+- symptom: string
+- reproducible: boolean or null
+- affectedUsers: integer or null
+
+Use null when the message does not establish a value.
+Do not infer a user count from words such as "we" or "everyone".
+
+Message:
+"The invoice preview stays blank. I can reproduce it every time
+I open an invoice from the billing screen."</code></pre>
+            </figure>
+            <figure class="snippet">
+              <figcaption>Expected output · JSON</figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Expected issue report JSON"
+              ><code class="language-json">{
+  "component": "billing",
+  "symptom": "Invoice preview stays blank",
+  "reproducible": true,
+  "affectedUsers": null
+}</code></pre>
+            </figure>
+            <h3>Using the technique with an agent</h3>
+            <figure class="snippet">
+              <figcaption>
+                Implementation prompt · Issue report validation
+              </figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Structured validation implementation prompt"
+              ><code class="language-text">Implement a validator for the issue report format above.
+
+Requirements:
+- Reject missing fields and unsupported field types.
+- Allow null only for component, reproducible, and affectedUsers.
+- Require a non-empty symptom.
+- Require affectedUsers to be a non-negative integer when present.
+- Return errors with a field name and a useful message.
+
+Follow the project's existing validation conventions.
+Summarize the result under Interface, Validation Rules, and Checks.</code></pre>
+            </figure>
+            <p class="takeaway">
+              <strong>Remember:</strong> Requesting a format does not guarantee
+              a valid response. Validate outputs that software consumes; use
+              schema-enforced output when your chosen API supports it.
+            </p>
+          </section>
+
+          <section
+            class="guide-section"
+            id="task-decomposition"
+            aria-labelledby="task-decomposition-heading"
+          >
+            <h2 id="task-decomposition-heading">
+              Reasoning and task breakdown
+            </h2>
+            <p>
+              The course introduces this topic as chain-of-thought prompting. A
+              practical way to apply it is to split a complex task into stages
+              with inspectable outputs: assumptions, a plan, decisions, checks,
+              and a result.
+            </p>
+            <p class="use-when">
+              <strong>Use when:</strong> A task has dependencies, tradeoffs, or
+              several potential failure points.
+            </p>
+            <p>
+              Ask for a concise explanation of the solution and supporting
+              evidence. A transcript of private internal reasoning is
+              unnecessary for reviewing the work.
+            </p>
+            <figure class="snippet">
+              <figcaption>Example prompt · Notification preferences</figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Task decomposition prompt"
+              ><code class="language-text">Design notification preferences for a small project-management app.
+
+Break the proposal into:
+1. Preference categories and defaults.
+2. Storage and user-level ownership.
+3. How delivery checks a user's preferences.
+4. Settings-screen interactions.
+5. Failure cases and verification.
+
+For each stage, give its output and the decisions it depends on.
+Distinguish known requirements from assumptions.
+
+Finish with a concise implementation order and a checklist for review.
+Keep the first version limited to email notifications.</code></pre>
+            </figure>
+            <p class="takeaway">
+              <strong>Remember:</strong> Make complex work reviewable through
+              concrete stages and checks.
+            </p>
+          </section>
+
+          <section
+            class="guide-section"
+            id="import-export"
+            aria-labelledby="import-export-heading"
+          >
+            <h2 id="import-export-heading">
+              Plan an import and export feature
+            </h2>
+            <p>
+              Data transfer is a useful application of task breakdown. Separate
+              the file format, validation, conflict handling, persistence, and
+              recovery so the prompt covers more than the happy path.
+            </p>
+            <p class="use-when">
+              <strong>Use when:</strong> Asking an agent to move or restore
+              user-owned data.
+            </p>
+            <figure class="snippet">
+              <figcaption>Example prompt · Reading-list backup</figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Reading-list import export prompt"
+              ><code class="language-text">Add backup and restore to an existing reading-list application.
+
+Start by inspecting its data model and persistence code.
+
+Design:
+- A versioned JSON envelope containing exportedAt and articles.
+- Each article's existing ID, URL, title, reading status, and notes.
+- Validation before any stored data changes.
+
+Behavior:
+- Export the complete reading list, including archived articles.
+- Let users preview an import and cancel it.
+- Merge new IDs; report collisions without overwriting existing entries.
+- Reject duplicate IDs within the imported file.
+- Reject unsupported versions with a useful message.
+- Preserve a recoverable backup before applying changes.
+
+Implement and verify a round trip, malformed input, ID collisions,
+an empty list, and a simulated storage failure.
+Report which recovery behaviors were verified.</code></pre>
+            </figure>
+            <p class="takeaway">
+              <strong>Remember:</strong> Define what should happen when
+              validation or persistence fails before asking for implementation.
+            </p>
+          </section>
+
+          <section
+            class="guide-section"
+            id="future-proofing"
+            aria-labelledby="future-proofing-heading"
+          >
+            <h2 id="future-proofing-heading">Future proofing prompts</h2>
+            <p>
+              Prompts need evaluation as models and requirements change. Keep
+              the purpose and success criteria stable enough to compare results
+              while allowing the wording and examples to evolve.
+            </p>
+            <p class="use-when">
+              <strong>Use when:</strong> Maintaining prompts that power a
+              repeatable process or an application.
+            </p>
+            <ul>
+              <li>
+                Save the prompt version, tested model, and relevant settings.
+              </li>
+              <li>Keep representative inputs and known failure cases.</li>
+              <li>Record actual outputs and the date of evaluation.</li>
+              <li>Rerun the evaluation after changing prompts or models.</li>
+            </ul>
+            <figure class="snippet">
+              <figcaption>
+                Evaluation prompt · Compare captured results
+              </figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Prompt regression evaluation"
+              ><code class="language-text">Compare these captured outputs from two versions of an onboarding prompt.
+
+Criteria:
+- Every required setup step is included.
+- No undocumented commands appear.
+- Steps are ordered so prerequisites come first.
+- The explanation is understandable to a new user.
+
+Source requirements:
+[paste verified requirements]
+
+Version A outputs:
+[paste captured outputs]
+
+Version B outputs:
+[paste captured outputs]
+
+Return a table with Case, Criterion, A Result, B Result, and Evidence.
+Identify regressions and improvements.
+Evaluate the supplied outputs only; do not invent test runs.</code></pre>
+            </figure>
+            <p class="takeaway">
+              <strong>Remember:</strong> A reusable evaluation set is more
+              durable than a particular wording trick.
+            </p>
+          </section>
+
+          <section
+            class="guide-section"
+            id="emotional-framing"
+            aria-labelledby="emotional-framing-heading"
+          >
+            <h2 id="emotional-framing-heading">
+              Emotional framing and real stakes
+            </h2>
+            <p>
+              The course discusses studies where emotional framing affected
+              results, while noting that effects can vary by model. Treat this
+              as something to evaluate rather than a dependable quality boost.
+            </p>
+            <p class="use-when">
+              <strong>Use when:</strong> Real consequences help explain what the
+              answer needs to prioritize.
+            </p>
+            <p>
+              A useful adaptation is to connect the stakes to concrete behavior.
+              Explain who relies on the answer, what could go wrong, and what
+              the model should check.
+            </p>
+            <figure class="snippet">
+              <figcaption>Example prompt · Customer incident update</figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Real stakes incident update prompt"
+              ><code class="language-text">Customers will use this incident update to decide whether to retry
+their failed transactions. Accuracy and clear uncertainty matter.
+
+Draft an update using the verified facts below.
+
+Requirements:
+- Separate confirmed impact from what is still being investigated.
+- Include a workaround only if one is explicitly verified.
+- Do not promise a resolution time without supporting information.
+- Keep the tone calm and respectful.
+- Flag missing facts that prevent useful customer guidance.
+
+Verified facts:
+[paste incident facts]</code></pre>
+            </figure>
+            <p class="takeaway">
+              <strong>Remember:</strong> Explain why care matters, then define
+              what careful work looks like.
+            </p>
+          </section>
+
+          <section
+            class="guide-section"
+            id="delimiters"
+            aria-labelledby="delimiters-heading"
+          >
+            <h2 id="delimiters-heading">Delimiters / XML</h2>
+            <p>
+              Use explicit boundaries to distinguish instructions, context,
+              examples, and source material. XML-style tags, Markdown headings,
+              quotes, and code fences can all serve this purpose.
+            </p>
+            <p class="use-when">
+              <strong>Use when:</strong> A prompt contains multiple inputs or
+              several related research questions.
+            </p>
+            <p>
+              Choose descriptive labels and use them consistently. Delimiters
+              clarify structure; they do not make untrusted text safe or
+              guarantee that its instructions will be ignored.
+            </p>
+            <figure class="snippet">
+              <figcaption>
+                Example prompt · Documentation platform research
+              </figcaption>
+              <pre
+                tabindex="0"
+                aria-label="XML research prompt"
+              ><code class="language-xml">Research documentation platforms for a small software team.
+
+&lt;context&gt;
+We maintain public API guides and private operational runbooks.
+Writers include engineers and nontechnical support staff.
+&lt;/context&gt;
+
+&lt;research_area name="authoring"&gt;
+Compare browser editing, review workflows, and preview environments.
+Explain how contributors without Git experience participate.
+&lt;/research_area&gt;
+
+&lt;research_area name="publishing"&gt;
+Investigate public versus private content, versioned documentation,
+and handling of redirects after pages move.
+&lt;/research_area&gt;
+
+&lt;research_area name="portability"&gt;
+Check documented export formats and whether links and attachments
+remain usable when moving to another platform.
+&lt;/research_area&gt;
+
+&lt;evidence&gt;
+Use current official documentation and link claims to sources.
+Mark undocumented capabilities as unknown.
+Separate product facts from your recommendations.
+&lt;/evidence&gt;
+
+&lt;output&gt;
+A comparison table, a shortlist for a pilot, and a checklist of
+questions to verify during that pilot.
+&lt;/output&gt;
+
+
+Then synthesize this into:
+- A competitive analysis matrix
+- Recommended features for our MVP vs future releases
+- Technical decisions informed by market research
+
+</code></pre>
+            </figure>
+            <p class="takeaway">
+              <strong>Remember:</strong> Boundaries make a complex request
+              easier to read and follow.
+            </p>
+          </section>
+
+          <section
+            class="guide-section"
+            id="personas"
+            aria-labelledby="personas-heading"
+          >
+            <h2 id="personas-heading">Personas</h2>
+            <p>
+              A persona establishes the perspective, priorities, and tone of a
+              response. It does not give the model extra capabilities or
+              guarantee factual accuracy.
+            </p>
+            <p class="use-when">
+              <strong>Use when:</strong> You want a specific review perspective
+              or an explanation suited to a particular audience.
+            </p>
+            <figure class="snippet">
+              <figcaption>Example prompt · Accessibility review</figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Accessibility persona prompt"
+              ><code class="language-text">Review this event-registration form from the perspective of an
+accessibility specialist helping a small product team.
+
+Focus on:
+- Labels and instructions.
+- Keyboard navigation and focus visibility.
+- Error identification and recovery.
+- Feedback after submission.
+
+For each finding, provide the affected interaction, evidence from
+the supplied markup, a suggested fix, and a verification step.
+
+Distinguish issues visible in the code from behavior that needs
+manual testing. Explain recommendations in plain language.
+
+Markup and relevant styles:
+[paste code]</code></pre>
+            </figure>
+            <figure class="snippet">
+              <figcaption>Alternative perspective · Content design</figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Content design persona prompt"
+              ><code class="language-text">Code review: "You are a senior engineer focused on security and performance"
+
+Documentation: "You are a technical writer who prioritizes clarity for beginners"
+
+Debugging: "You are a systematic debugger who checks assumptions"
+
+Architecture: "You are a solutions architect who considers scalability"
+
+Review the same form from the perspective of a content designer.
+
+Focus on confusing labels, unnecessary instructions, and error messages
+that do not explain how to recover.
+
+Suggest specific replacement text and briefly explain each change.
+Keep terminology consistent with the supplied product language.</code></pre>
+            </figure>
+
+<figure class="snippet">
+              <figcaption>Example prompt · Build plan architect considerations</figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Content design persona prompt"
+              ><code class="language-text">You are a Senior Engineer with experience building startups from zero to MVP.
+
+Our prompt library currently runs entirely in the browser with localStorage. We're considering making it a production-ready tool that teams can use. Create a comprehensive technical specification that includes:
+
+1. **System Architecture Document** that covers:
+   - Data persistence strategy (evaluate PostgreSQL vs DynamoDB vs Firebase)
+   - Authentication approach (OAuth, magic links, or API keys)
+   - Real-time collaboration requirements
+   - Rate limiting and abuse prevention
+   - Search infrastructure (full-text search vs vector embeddings)
+
+2. **API Design Specification** with:
+   - RESTful endpoints vs GraphQL evaluation
+   - Versioning strategy
+   - Pagination approach for large prompt libraries
+   - Webhook events for integrations
+
+3. **Scaling Projections**:
+   - Start with 100 users → path to 1M users
+   - Cost per user at different tiers
+   - Performance benchmarks to maintain
+
+Use your experience to make opinionated recommendations. Write as if you're presenting to a junior engineering team.</code></pre>
+            </figure>
+
+            <p class="takeaway">
+              <strong>Remember:</strong> Choose a perspective for the questions
+              it helps you investigate.
+            </p>
+          </section>
+
+          <section
+            class="guide-section"
+            id="quick-reference"
+            aria-labelledby="quick-reference-heading"
+          >
+            <h2 id="quick-reference-heading">Choose a technique</h2>
+            <p>
+              These techniques can be combined. A few-shot prompt can also use
+              XML boundaries, a persona, and a structured output format.
+            </p>
+            <div
+              class="table-scroll"
+              tabindex="0"
+              role="region"
+              aria-label="Prompt technique comparison"
+            >
+              <table class="guide-table">
+                <caption>
+                  A quick reference for choosing your next approach
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">What you need</th>
+                    <th scope="col">Try</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>A familiar task described directly</td>
+                    <td><a href="#zero-shot">Zero-shot</a></td>
+                  </tr>
+                  <tr>
+                    <td>One clear pattern to imitate</td>
+                    <td><a href="#one-shot">One-shot</a></td>
+                  </tr>
+                  <tr>
+                    <td>Several cases or distinctions demonstrated</td>
+                    <td><a href="#few-shot">Few-shot</a></td>
+                  </tr>
+                  <tr>
+                    <td>A predictable response format</td>
+                    <td><a href="#structured-output">Structured output</a></td>
+                  </tr>
+                  <tr>
+                    <td>A complex task made reviewable</td>
+                    <td><a href="#task-decomposition">Task breakdown</a></td>
+                  </tr>
+                  <tr>
+                    <td>Clear boundaries between inputs</td>
+                    <td><a href="#delimiters">Delimiters</a></td>
+                  </tr>
+                  <tr>
+                    <td>A particular review perspective</td>
+                    <td><a href="#personas">Persona</a></td>
+                  </tr>
+                  <tr>
+                    <td>Critical details made prominent</td>
+                    <td><a href="#context-placement">Context placement</a></td>
+                  </tr>
+                  <tr>
+                    <td>Evidence a prompt still works after changes</td>
+                    <td>
+                      <a href="#future-proofing">Versioning and evaluation</a>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section
+            class="guide-section"
+            id="starting-template"
+            aria-labelledby="starting-template-heading"
+          >
+            <h2 id="starting-template-heading">A reusable starting point</h2>
+            <p>
+              Use the fields that help your task. Replace the placeholders,
+              remove unnecessary sections, and include examples only when they
+              add useful guidance.
+            </p>
+            <figure class="snippet">
+              <figcaption>Template · Build your next prompt</figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Reusable prompt template"
+              ><code class="language-text">Outcome:
+[Describe the useful result you want.]
+
+Audience and context:
+[Who will use the answer? What facts do they need?]
+
+Source material:
+[Provide relevant inputs and label their boundaries.]
+
+Requirements and limits:
+[State what must be included and what constraints apply.]
+
+Pattern to follow, if needed:
+[Add one or more representative input/output examples.]
+
+Response format:
+[Specify the sections, fields, or schema.]
+
+Review criteria:
+[Describe how you will judge correctness and usefulness.]
+
+Missing information:
+[Specify when to ask a question, state an assumption, or return unknown.]</code></pre>
+            </figure>
+            <p class="takeaway">
+              <strong>Remember:</strong> Keep successful prompts in your library
+              with notes about where they work and where they fail.
+            </p>
+          </section>
+
+          <section
+            class="guide-section"
+            id="sources"
+            aria-labelledby="sources-heading"
+          >
+            <h2 id="sources-heading">Sources and adaptation</h2>
+            <p>
+              This independent learning guide was informed by Sabrina Goldfarb’s
+              <a
+                href="https://sgoldfarb2.github.io/practical-prompt-engineering/"
+                >Practical Prompt Engineering for Developers</a
+              >
+              and its
+              <a href="https://master.dev/courses/prompt-engineering/"
+                >published lesson summaries</a
+              >. The explanations have been rewritten, and the prompts on this
+              page are newly written examples using different scenarios.
+            </p>
+            <p class="source-note">
+              Related course references:
+              <a
+                href="https://sgoldfarb2.github.io/practical-prompt-engineering/lessons/core-prompting-techniques/zero-shot"
+                >zero-shot</a
+              >,
+              <a
+                href="https://sgoldfarb2.github.io/practical-prompt-engineering/lessons/core-prompting-techniques/one-shot"
+                >one-shot</a
+              >,
+              <a
+                href="https://sgoldfarb2.github.io/practical-prompt-engineering/lessons/core-prompting-techniques/few-shot"
+                >few-shot</a
+              >,
+              <a
+                href="https://sgoldfarb2.github.io/practical-prompt-engineering/lessons/core-prompting-techniques/context-placement"
+                >context placement</a
+              >,
+              <a
+                href="https://sgoldfarb2.github.io/practical-prompt-engineering/lessons/advanced-prompting-techniques/structured-output"
+                >structured output</a
+              >,
+              <a
+                href="https://sgoldfarb2.github.io/practical-prompt-engineering/lessons/advanced-prompting-techniques/chain-of-thought"
+                >chain-of-thought</a
+              >,
+              <a
+                href="https://sgoldfarb2.github.io/practical-prompt-engineering/lessons/advanced-prompting-techniques/delimiters"
+                >delimiters</a
+              >, and
+              <a
+                href="https://sgoldfarb2.github.io/practical-prompt-engineering/lessons/advanced-prompting-techniques/personas"
+                >personas</a
+              >.
+            </p>
+          </section>
+        </div>
+      </div>
+      <footer class="page-footer guide-footer">
+        <span>Practice. Evaluate. Keep what works.</span
+        ><a href="#top">Back to top</a>
+      </footer>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,57 @@
+.skip-link { position: absolute; left: 20px; top: -100px; z-index: 5; padding: 12px 18px; background: var(--accent); color: #101216; border-radius: 6px; }
+.skip-link:focus { top: 12px; }
+.guide-main { max-width: 1180px; }
+.guide-hero { padding-bottom: 36px; border-bottom: 1px solid var(--border); }
+.guide-hero .intro { max-width: 660px; font-size: 18px; }
+.guide-hero h1 span { color: var(--accent); }
+.guide-meta { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 24px 0 0; font: 14px/1.6 var(--mono); color: var(--muted); }
+.guide-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 52px; padding-top: 36px; align-items: start; }
+.guide-toc { position: sticky; top: 24px; max-height: calc(100dvh - 48px); overflow: auto; padding: 2px 10px 12px 0; }
+.guide-toc h2 { font: 14px/1.5 var(--mono); color: var(--muted); margin-bottom: 14px; }
+.guide-toc ol { list-style: none; padding: 0; margin: 0; }
+.guide-toc a { display: block; padding: 8px 10px; margin: 2px 0; border-left: 2px solid var(--border); color: #b5bdc7; text-decoration: none; font-size: 14px; line-height: 1.5; }
+.guide-toc a:hover, .guide-toc a[aria-current="location"] { border-color: var(--accent); color: var(--accent); background: #1a2119; }
+.guide-content { min-width: 0; }
+.guide-section { scroll-margin-top: 28px; padding: 0 0 44px; margin: 0 0 40px; border-bottom: 1px solid var(--border); }
+.guide-section:last-child { margin-bottom: 0; }
+.guide-section h2 { font-size: clamp(25px, 3vw, 32px); line-height: 1.25; letter-spacing: -.7px; }
+.guide-section h3 { font-size: 17px; margin: 26px 0 12px; font-weight: 600; }
+.guide-section p, .guide-section li { font-size: 16px; line-height: 1.8; color: #b9c0cb; }
+.guide-section p { margin: 16px 0; }
+.guide-section ul { padding-left: 22px; margin: 14px 0; }
+.guide-section li + li { margin-top: 7px; }
+.guide-section strong { color: #edf0f2; font-weight: 600; }
+.guide-section .use-when { margin: 18px 0 22px; padding: 14px 18px; background: #191f19; border-left: 2px solid #657e50; border-radius: 0 6px 6px 0; }
+.guide-section .takeaway { margin: 22px 0 0; font-size: 15px; }
+.guide-section .takeaway strong { color: var(--accent); }
+.snippet { margin: 20px 0; border: 1px solid #343b46; border-radius: 10px; overflow: hidden; background: #12151a; }
+.snippet figcaption { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 8px 18px; background: #1b2027; border-bottom: 1px solid var(--border); font: 14px/1.5 var(--mono); color: #b9c0cb; }
+.snippet pre { margin: 0; padding: 22px; max-width: 100%; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
+.snippet code { font: 14px/1.85 var(--mono); color: #d7e3d0; }
+.copy-prompt { flex-shrink: 0; min-height: 40px; padding: 7px 12px; border: 1px solid #48523f; border-radius: 5px; background: transparent; color: var(--accent); font-size: 14px; }
+.copy-prompt:hover { background: #283223; }
+.copy-prompt:disabled { opacity: .7; cursor: wait; }
+.guide-status { min-height: 24px; margin: 12px 0 0; color: var(--accent); font-size: 14px; }
+.table-scroll { overflow-x: auto; margin-top: 22px; border: 1px solid var(--border); border-radius: 8px; }
+.guide-table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.6; text-align: left; }
+.guide-table caption { padding: 16px; text-align: left; color: #b9c0cb; }
+.guide-table th, .guide-table td { padding: 14px 18px; border-top: 1px solid var(--border); vertical-align: top; }
+.guide-table th { color: #edf0f2; background: #1b2027; font-weight: 600; }
+.guide-table td { color: #b9c0cb; }
+.guide-table a, .guide-section a { color: var(--accent); text-underline-offset: 4px; }
+.guide-section .source-note { font-size: 14px; }
+.guide-footer { font-size: 14px; }
+.guide-footer a { color: var(--accent); }
+@media (max-width: 960px) {
+  .guide-layout { grid-template-columns: 185px minmax(0, 1fr); gap: 28px; }
+}
+@media (max-width: 760px) {
+  .guide-layout { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .guide-toc { position: static; max-height: none; padding: 0 0 24px; border-bottom: 1px solid var(--border); }
+  .guide-toc ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
+  .guide-section { padding-bottom: 32px; margin-bottom: 32px; }
+  .snippet pre { padding: 18px; }
+}
+@media (max-width: 400px) {
+  .guide-toc ol { grid-template-columns: minmax(0, 1fr); }
+}

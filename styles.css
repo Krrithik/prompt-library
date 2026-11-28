@@ -71,6 +71,14 @@ button {
   padding: 8px 12px;
   border-radius: 6px;
 }
+.site-nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.site-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 14px; border-radius: 7px; color: #b5bdc7; text-decoration: none; font-size: 14px; }
+.site-nav a:hover { background: #22262e; color: #edf0f2; }
+.site-nav a[aria-current="page"] { color: var(--accent); background: #222b20; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+@media (max-width: 440px) {
+  .topbar { flex-wrap: wrap; }
+}
 main {
   width: min(1180px, 88%);
   margin: 0 auto;
