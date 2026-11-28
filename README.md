@@ -4,7 +4,7 @@ A simple developer-themed prompt library in HTML, CSS, and JavaScript.
 
 Open `index.html` in a modern browser. No installation or build step is required.
 
-Use the header navigation to switch between **Library** and **Guide** (`guide.html`). The Guide is a static reference covering prompting techniques from zero-shot onward, with newly written examples, a topic index, a comparison table, and a reusable template. Copy controls are available on HTTPS or localhost when the browser supports clipboard access; otherwise, examples can be selected and copied manually. The guide remains readable without JavaScript and does not access saved prompts. Course sources are credited at the end of the page.
+Use the header navigation to switch between **Library** and **Guide** (`guide.html`). The Guide is a static reference covering prompting techniques from zero-shot onward, with newly written examples, a topic index and a reusable template. Copy controls are available on HTTPS or localhost when the browser supports clipboard access; otherwise, examples can be selected and copied manually. The guide remains readable without JavaScript and does not access saved prompts.
 
 The main view shows the prompt collection. Select **Add prompt** beside the page heading to open the complete creation form in an overlay. Close it with **×**, Escape, or a click outside the panel; unfinished form details stay available when reopened. A successful save clears and closes the form. Keyboard focus stays inside the overlay while it is open and returns to **Add prompt** when it closes.
 
