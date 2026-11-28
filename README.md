@@ -8,6 +8,8 @@ Use the header navigation to switch between **Library** and **Guide** (`guide.ht
 
 After the techniques and reusable template, **Further reading: how LLMs work** covers eight foundations: prompting, training versus inference, tokens, autoregressive generation and chat applications, embeddings and attention, temperature/top-p, context windows, and reliability. Original HTML/CSS diagrams explain the key mechanisms. A local sampling playground illustrates temperature scaling and nucleus filtering with invented probabilities; it makes no model calls. Its keyboard-accessible sliders are enabled by `guide-lab.js`, while a fully explained static example remains available without JavaScript. The header distinguishes 15 prompting topics from 8 LLM foundations.
 
+The foundation lessons include an annotated colored token breakdown, an original SVG probability tree, a three-pass generation flowchart, a labeled embedding matrix, and five calculated temperature charts. All diagram examples and numerical values are original teaching illustrations. The temperature panels isolate temperature changes with top-p disabled; the playground demonstrates both settings. Charts and text remain available without JavaScript. Wide branch and matrix diagrams scroll within their own containers on narrow screens; the flowchart and chart grid stack vertically.
+
 The main view shows the prompt collection. Select **Add prompt** beside the page heading to open the complete creation form in an overlay. Close it with **×**, Escape, or a click outside the panel; unfinished form details stay available when reopened. A successful save clears and closes the form. Keyboard focus stays inside the overlay while it is open and returns to **Add prompt** when it closes.
 
 - Enter a title, model name (up to 100 characters), and content, then select **Save prompt**. Select **Content is code** to apply the code token multiplier.
@@ -97,6 +99,7 @@ Prompts are stored in the current browser. Browser storage must be enabled; clea
 - `guide.css` — responsive guide layout and snippet styling
 - `guide.js` — progressive clipboard controls and current-topic highlighting
 - `guide-lab.js` — local temperature and top-p probability demonstration
+- `assets/guide/` — original SVG probability and temperature diagrams
 - `styles.css` — responsive dark theme
 - `app.js` — saving, rendering, deletion, favorites, ratings, and notes
 - `metadata.js` — metadata validation, creation/update timestamps, and token estimates

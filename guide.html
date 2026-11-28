@@ -1060,6 +1060,8 @@ Missing information:
               <h3 id="training-heading">Training and inference are different jobs</h3>
               <p>Traditional software often follows rules a developer writes explicitly. Machine learning also uses programmed algorithms, but those algorithms <strong>learn numerical parameters from examples</strong>. An LLM is a large neural network trained to model language patterns and relationships.</p>
               <p>In next-token pretraining, the model predicts a continuation, compares its prediction with a training target, and adjusts its parameters to reduce error. Repeating this across many examples teaches patterns that can generalize to new inputs. The resulting model is not a lookup table containing every possible question.</p>
+              <p>For a simpler machine-learning example, imagine sorting emails into spam and ordinary mail. Instead of listing every suspicious phrase by hand, you train a model on labeled examples. It learns numerical patterns that help classify new messages. A language model learns a different task: predicting how text can continue from its context.</p>
+              <p><strong>What is a parameter?</strong> Think of it as one of many adjustable numerical settings inside the network. Training changes these settings together. No person needs to write a separate rule for every sentence the model might later encounter.</p>
               <figure class="concept-figure">
                 <figcaption>Two phases, two different kinds of change</figcaption>
                 <div class="phase-grid">
@@ -1084,12 +1086,18 @@ Missing information:
             <section class="guide-section foundation-section" id="tokens-explained" aria-labelledby="tokens-heading">
               <h3 id="tokens-heading">Tokens: the units behind the text</h3>
               <p>A tokenizer converts text into a sequence of token IDs. A token can represent a word, part of a word, punctuation, whitespace, or another text fragment. Some systems also have special tokens for message boundaries and other functions.</p>
-              <figure class="concept-figure">
-                <figcaption>A made-up tokenizer example, not a real model’s tokenization</figcaption>
-                <p class="token-original">Input text: <strong>Recheck the upload.</strong></p>
-                <div class="token-row" aria-label="Illustrative token pieces: Re, check, space the, space upload, period"><span>Re</span><span>check</span><span>␠the</span><span>␠upload</span><span>.</span></div>
-                <p class="diagram-note">Here, ␠ makes a leading space visible. Real boundaries and IDs depend on the tokenizer.</p>
+              <p><strong>Start with the difference between a character, a word, and a token.</strong> A character is an individual text symbol. A word is a unit readers recognize, such as “researcher.” A tokenizer may represent that word using several pieces. Spaces and punctuation also matter.</p>
+              <figure class="concept-figure tokenizer-figure">
+                <figcaption>See a sentence as pieces the model can process</figcaption>
+                <div class="tokenizer-input">The field researcher rechecked the photographs before sunrise.</div>
+                <dl class="tokenizer-stats"><div><dt>Characters</dt><dd>62</dd></div><div><dt>Illustrative pieces</dt><dd>13</dd></div></dl>
+                <p class="diagram-note">Each color marks one piece in this teaching example.</p>
+                <div class="colored-sentence" role="img" aria-label="The field researcher rechecked the photographs before sunrise. Illustrative pieces: The; space field; space research; er; space re; checked; space the; space photo; graphs; space before; space sun; rise; period."><span>The</span><span> field</span><span> research</span><span>er</span><span> re</span><span>checked</span><span> the</span><span> photo</span><span>graphs</span><span> before</span><span> sun</span><span>rise</span><span>.</span></div>
+                <p class="diagram-note">The 62-character count includes spaces and the final period. The 13-piece split is invented to teach the idea; it is not the output of a particular model’s tokenizer.</p>
               </figure>
+              <h4>How to read the colored strip</h4>
+              <p>“Researcher” is shown as <code> research</code> + <code>er</code>. “Photographs” becomes <code> photo</code> + <code>graphs</code>. A leading space is attached to several pieces. Each piece would map to a numerical token ID; that ID is a vocabulary label, not a measure of how important the piece is.</p>
+              <p>The tokenizer handles this conversion before the language model processes the input. The model then works with numerical representations. After generation, the selected token IDs are decoded back into readable text.</p>
               <p>Subword pieces let a model handle many uncommon words and names without needing a separate vocabulary entry for each entire word. Using pieces longer than single characters can also reduce sequence length. Actual tokenization varies across models, languages, spelling, and formatting.</p>
               <ul>
                 <li><strong>Word count is not token count.</strong> Code, numbers, and different languages can tokenize differently.</li>
@@ -1103,15 +1111,36 @@ Missing information:
             <section class="guide-section foundation-section" id="generation-loop" aria-labelledby="generation-heading">
               <h3 id="generation-heading">How a response grows, one token at a time</h3>
               <p>For a typical autoregressive text model, the current context produces scores for possible next tokens. Those scores become a probability distribution. A decoding rule chooses a token, which joins the context used for the next prediction.</p>
+              <p><strong>A probability distribution is a set of possible choices with chances that add up to 100%.</strong> It describes the model’s possible next tokens. It does not mean the model will print every choice, and it does not measure whether the sentence is factually true.</p>
               <figure class="concept-figure">
-                <figcaption>The next prediction includes what was just generated</figcaption>
-                <ol class="generation-steps">
-                  <li><span class="step-label">Initial context</span><div>The meeting starts <strong>at</strong></div></li>
-                  <li><span class="step-label">After one selection</span><div>The meeting starts at <strong>noon</strong></div></li>
-                  <li><span class="step-label">After another selection</span><div>The meeting starts at noon<strong>.</strong></div></li>
-                </ol>
-                <p class="diagram-note">A simplified continuation with illustrative token boundaries. The model recomputes what comes next as context grows.</p>
+                <figcaption>One unfinished phrase, several possible next tokens</figcaption>
+                <div class="diagram-scroll" tabindex="0" role="region" aria-label="Next-token probability branch diagram"><img class="branch-image" src="assets/guide/next-token-branches.svg" width="720" height="330" loading="lazy" alt="From the illustrative phrase Tomorrow’s weather looks, four branches lead to sunny at 55%, windy at 25%, rainy at 15%, and snowy at 5%." /></div>
+                <p class="diagram-note">Invented probabilities for four toy candidates. A real model usually considers many more tokens. On a narrow screen, scroll within the diagram to read every branch.</p>
               </figure>
+              <p>If we sampled from those exact probabilities many times, we would expect “sunny” more often than “snowy.” A single selection can still be “snowy.” After selecting one candidate, the next prediction uses a different context, so its probabilities can change.</p>
+              <h4>Follow one answer through three passes</h4>
+              <figure class="concept-figure">
+                <figcaption>The selected token feeds into the next prediction</figcaption>
+                <ol class="decode-loop">
+                  <li>
+                    <p class="round-label">PASS 1</p>
+                    <div class="decode-round"><div class="decode-context"><span>Current context</span><p>The gate is</p></div><span class="decode-arrow" aria-hidden="true">→</span><div class="model-node"><span>LLM</span></div><span class="decode-arrow" aria-hidden="true">→</span><div class="selected-token"><span>Selected token</span><strong>␠open</strong></div></div>
+                    <p class="decode-feedback"><span aria-hidden="true">↓</span> Append “ open” to the context, then predict again.</p>
+                  </li>
+                  <li>
+                    <p class="round-label">PASS 2</p>
+                    <div class="decode-round"><div class="decode-context"><span>Updated context</span><p>The gate is <mark>open</mark></p></div><span class="decode-arrow" aria-hidden="true">→</span><div class="model-node"><span>LLM</span></div><span class="decode-arrow" aria-hidden="true">→</span><div class="selected-token"><span>Selected token</span><strong>␠today</strong></div></div>
+                    <p class="decode-feedback"><span aria-hidden="true">↓</span> Append “ today”; both selected words are now available.</p>
+                  </li>
+                  <li>
+                    <p class="round-label">PASS 3</p>
+                    <div class="decode-round"><div class="decode-context"><span>Updated context</span><p>The gate is open <mark>today</mark></p></div><span class="decode-arrow" aria-hidden="true">→</span><div class="model-node"><span>LLM</span></div><span class="decode-arrow" aria-hidden="true">→</span><div class="selected-token"><span>Selected token</span><strong>.</strong></div></div>
+                  </li>
+                </ol>
+                <p class="decode-result">Result so far: <strong>The gate is open today.</strong></p>
+                <p class="diagram-note">Illustrative token boundaries. ␠ indicates a leading space. Each diamond represents another pass through the same trained model. A period does not itself guarantee stopping; a later stop token or another stopping rule ends generation.</p>
+              </figure>
+              <p><strong>What changes between passes?</strong> The available text gets longer. The model’s learned parameters normally stay the same. Later tokens can depend on earlier choices, so a small difference near the beginning can lead to a different answer further on.</p>
               <p>This is <strong>autoregressive decoding</strong>: later generated tokens depend on earlier ones. Generation can end with a stop token, a configured stopping rule, or an output limit. Reaching a limit can cut off an otherwise unfinished answer.</p>
               <h4>Where the chat application fits</h4>
               <p>A chat interface assembles messages, instructions, and possibly retrieved documents or tool results into model input. The model then generates an assistant continuation in the expected message format. The app may run tools and call the model again before showing a final answer.</p>
@@ -1122,13 +1151,30 @@ Missing information:
             <section class="guide-section foundation-section" id="embeddings-attention" aria-labelledby="embeddings-heading">
               <h3 id="embeddings-heading">Embeddings, attention, and parameters</h3>
               <p>An embedding is a vector: a list of numbers used to represent something. In a language model, a token ID is mapped to a learned vector before further processing. Learned relationships in these representations help the network handle patterns beyond exact text matches.</p>
-              <div class="concept-figure vector-example">
-                <p><strong>Illustrative representation</strong></p>
-                <p><code>token ID → [0.12, −0.38, 0.71, …]</code></p>
-                <p class="diagram-note">Invented values, with most dimensions omitted. A dimension is not usually a tidy, human-labeled property such as “friendliness.”</p>
-              </div>
+              <p><strong>Think of a vector as a numerical address.</strong> A location on a flat map needs two coordinates. An embedding uses many coordinates to represent a token in a learned mathematical space. The address analogy explains the list of numbers; it does not mean the model has a literal map of objects.</p>
+              <figure class="concept-figure">
+                <figcaption>A tiny embedding matrix: one token per column</figcaption>
+                <div class="matrix-scroll" tabindex="0" role="region" aria-label="Illustrative embedding matrix">
+                  <table class="embedding-matrix">
+                    <caption>Invented values · 4 toy tokens × 3 dimensions</caption>
+                    <thead><tr><th scope="col">Coordinate</th><th scope="col" class="matrix-focus">bicycle</th><th scope="col">scooter</th><th scope="col">lemon</th><th scope="col">orange</th></tr></thead>
+                    <tbody>
+                      <tr><th scope="row">Dimension 1</th><td class="matrix-focus">0.82</td><td>0.79</td><td>0.12</td><td>0.16</td></tr>
+                      <tr><th scope="row">Dimension 2</th><td class="matrix-focus">−0.14</td><td>−0.10</td><td>0.77</td><td>0.73</td></tr>
+                      <tr><th scope="row">Dimension 3</th><td class="matrix-focus">0.63</td><td>0.59</td><td>−0.28</td><td>−0.24</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="matrix-readout">Read the highlighted column downward:<br /><code>bicycle → [0.82, −0.14, 0.63]</code></p>
+                <p class="diagram-note">For this diagram, treat each displayed word as one toy token. A real tokenizer may split these words differently, and real embeddings commonly have many more coordinates. Matrix orientation can also vary by implementation.</p>
+              </figure>
+              <h4>How to read the matrix</h4>
+              <p>A <strong>dimension</strong> is one coordinate in the list. The “bicycle” column has three numbers, so this is a three-dimensional toy embedding. Collecting several vectors in one rectangular table gives us a <strong>matrix</strong>.</p>
+              <p>Compare the bicycle and scooter columns: their numbers are close in this invented example. Lemon and orange form another close pair. This demonstrates how numerical similarity can express relationships. Real representations learn their values during training; we deliberately chose the values here to make the pattern visible.</p>
+              <p>Do not interpret Dimension 1 as “vehicle” or Dimension 2 as “fruit.” A learned feature can be spread across many coordinates, and one coordinate can participate in multiple patterns. Similarity also depends on how the vectors are compared.</p>
               <p><strong>An LLM is much more than an embedding table.</strong> Transformer layers use learned attention and feed-forward computations to transform representations. Attention lets a token’s representation incorporate relevant information from other allowed positions in the context. In a causal text model, those positions exclude future tokens.</p>
               <p>For example, “port” in “the ship entered the port” differs from “the server listens on a port.” The input embedding can start the same, while later contextual representations differ because of the surrounding words.</p>
+              <p><strong>What does attention add?</strong> An initial token vector has not yet incorporated this particular sentence. Attention lets the network combine information from relevant positions, while other layers further transform it. In the two “port” examples, words such as “ship” and “server” help distinguish the contexts. This does not require an engineer to hand-label each use of “port.”</p>
               <ul>
                 <li><strong>Parameters:</strong> Learned numbers throughout the network, including embeddings and many other matrices.</li>
                 <li><strong>Activations:</strong> Intermediate values computed for a particular input.</li>
@@ -1144,8 +1190,24 @@ Missing information:
               <p>The model assigns next-token scores based on the current context. Sampling settings change how a token is selected from those scores. The resulting probabilities are model predictions, not simple counts of phrases in a training dataset.</p>
               <h4>Temperature reshapes the distribution</h4>
               <p>Lower positive temperature concentrates probability on higher-scoring candidates; higher temperature spreads it more evenly. A temperature of 1 leaves the starting distribution unchanged before other filters. Greedy decoding selects the highest-scoring token; some APIs expose this through a temperature of 0.</p>
+              <p>Imagine repeatedly drawing one candidate from a bag. Lower temperature makes the strongest candidate dominate the bag; higher temperature gives the alternatives a larger share. This changes the chances of selection, rather than switching the model’s knowledge on or off.</p>
+              <figure class="concept-figure temperature-comparison">
+                <figcaption>The same starting probabilities at five temperatures</figcaption>
+                <p class="diagram-note">All panels begin with sunny 55%, windy 25%, rainy 15%, and snowy 5%. Top-p filtering is off here, so temperature is the only change. Each vertical scale runs from 0% to 100%.</p>
+                <div class="temperature-grid">
+                  <div class="temperature-panel"><h4>0.0 · Greedy choice</h4><img src="assets/guide/temperature-0.svg" width="360" height="270" loading="lazy" alt="Greedy decoding: sunny 100%, all other candidates 0%." /><p>Choose the highest-scoring candidate every time in this toy example.</p></div>
+                  <div class="temperature-panel"><h4>0.5 · More concentrated</h4><img src="assets/guide/temperature-0-5.svg" width="360" height="270" loading="lazy" alt="Temperature 0.5: sunny about 77.6%, windy 16.0%, rainy 5.8%, snowy 0.6%." /><p>The strongest candidate gets a larger share; alternatives remain possible.</p></div>
+                  <div class="temperature-panel"><h4>1.0 · Starting distribution</h4><img src="assets/guide/temperature-1.svg" width="360" height="270" loading="lazy" alt="Temperature 1.0: sunny 55%, windy 25%, rainy 15%, snowy 5%." /><p>The starting chances are unchanged. Sunny is likely, but not certain.</p></div>
+                  <div class="temperature-panel"><h4>1.5 · More spread out</h4><img src="assets/guide/temperature-1-5.svg" width="360" height="270" loading="lazy" alt="Temperature 1.5: sunny 45.2%, windy 26.7%, rainy 19.0%, snowy 9.1%." /><p>Less likely candidates gain probability. The original ordering stays the same.</p></div>
+                  <div class="temperature-panel"><h4>2.0 · Flatter again</h4><img src="assets/guide/temperature-2.svg" width="360" height="270" loading="lazy" alt="Temperature 2.0: sunny 40.0%, windy 27.0%, rainy 20.9%, snowy 12.1%." /><p>Higher does not mean uniform or automatically incoherent. There is no universal “creativity score.”</p></div>
+                </div>
+                <p class="diagram-note">These are calculated illustrations, not observed model responses. The 0.0 panel depicts greedy selection separately from positive-temperature scaling. API support and semantics vary.</p>
+              </figure>
+              <p><strong>Read the charts from left to right.</strong> As temperature rises, the tallest bar gets shorter and the smaller bars grow. The candidate list and starting scores stay fixed. That is why temperature can create more varied continuations without adding new facts.</p>
               <h4>Top-p limits the candidate set</h4>
               <p>Top-p, or nucleus sampling, keeps the smallest set of highest-probability tokens whose cumulative probability reaches the threshold. It then renormalizes the retained probabilities. A threshold of 0.9 means 90% probability mass, not 90% of the vocabulary.</p>
+              <p>Using the starting chances above: sunny contributes 55%; adding windy brings the running total to 80%; adding rainy reaches 95%. At top-p 0.90, those three are kept and snowy is excluded. The remaining chances are rescaled to total 100%: about 57.9%, 26.3%, and 15.8%.</p>
+              <p><strong>Temperature changes the shape; top-p draws a boundary around the candidates to keep.</strong> In the playground below, changing temperature can also change how many candidates are needed to cross that boundary.</p>
 
               <figure class="concept-figure sampling-lab">
                 <figcaption>Sampling playground · Four invented candidate tokens</figcaption>
